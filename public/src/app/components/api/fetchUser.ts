@@ -4,6 +4,10 @@ type UserPermissions = {
 };
 
 type User = {
+	firstName?: string;
+	lastName?: string;
+	email?: string;
+	avatarUrl?: string;
 	permissions?: UserPermissions;
 };
 
