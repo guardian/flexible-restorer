@@ -5,5 +5,6 @@ test = { description = "Run the e2e suite, starting or reusing the local stack",
 "test:report" = { description = "Open the last Playwright HTML report", run = "npm --prefix e2e-tests run test:report --" }
 debug = { description = "Run e2e tests with verbose stack diagnostics", run = "npm --prefix e2e-tests run debug --" }
 help = { description = "List e2e package scripts", run = "npm --prefix e2e-tests run help" }
+dev = { description = "Build frontend assets and run Restorer directly with sbt against remote AWS", run = "npm run build && sbt run" }
 "dev:local" = { description = "Start the local development stack", run = "npm --prefix e2e-tests run dev:local --" }
 "dev:local:prod" = { description = "Start the local stack in production mode", run = "npm --prefix e2e-tests run dev:local:prod --" }

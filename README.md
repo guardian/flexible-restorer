@@ -30,14 +30,16 @@ The client is built with [Vite](https://vite.dev). You can run the app two ways:
 
 ### With a built bundle (no hot reloading)
 
-```
-$ npm run build
-$ sbt
-[restorer] $ run
+With Composer AWS credentials available, run from the repository root:
+
+```sh
+mise run dev
 ```
 
-Play serves the bundle from `public/dist` via the Vite manifest. Re-run
-`npm run build` (or `npm run build:watch`) after client changes.
+This runs `npm run build` followed by `sbt run`. Play serves the bundle from
+`public/dist` via the Vite manifest. Re-run `npm run build` (or use
+`npm run build:watch`) after client changes. For the mocked stack without AWS
+credentials, use `mise run dev:local` instead.
 
 ### With hot module reloading (standalone)
 
