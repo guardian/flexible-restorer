@@ -29,6 +29,10 @@ as CI does with `npm --prefix e2e-tests run test:ci`.
 `npm --prefix e2e-tests run test:unit` runs the stack helper tests and typecheck
 without a browser or Docker.
 
+For a faster local test loop, leave `mise run dev:local` running in one terminal
+and run `mise run test` or `mise run test:ui` in another. The suite reuses that
+stack and leaves it running when the tests finish.
+
 | Environment variable | Effect |
 | --- | --- |
 | `E2E_DEBUG=1` | Stream detailed stack logs. Works with stack commands too, e.g. `E2E_DEBUG=1 mise run dev:local`. |
@@ -37,4 +41,42 @@ without a browser or Docker.
 | `SLOWMO=<ms>` | Slow down Playwright actions. |
 | `STEP_DELAY=<ms>` | Pause after each BDD step. |
 
-For report retention and diagnostics paths, see the [root README](../README.md#e2e-reports).
+## Folder layout
+
+```text
+e2e-tests/
+	playwright.config.ts
+	features/                 Gherkin scenarios
+	steps/                    Step definitions and Playwright fixtures
+	fixtures/                 Static seed data
+	setup/
+		global-setup.ts         Playwright stack setup and cleanup
+		shared-stack.ts         Reuse a running stack
+		dev.ts                  Long-running local stack
+		stack/
+			index.ts              Startup and teardown order
+			containers.ts         Container definitions
+			docker.ts             Image builds and command logging
+			seed-s3.ts            LocalStack data seeding
+	container-images/         Dockerfiles and app entrypoints
+	target/                   Generated tests, results, reports, and logs
+```
+
+## Reports and stack logs
+
+Playwright writes its HTML report to `target/playwright-report/`. When enabled,
+the Cucumber HTML report goes to `target/cucumber-report/`. CI adds GitHub failure
+annotations and uploads both reports and available stack logs as `e2e-report`
+for 14 days after successful or failed runs, excluding cancelled runs. Traces
+and videos are captured on the first retry and screenshots on failure. Failed
+jobs link to the artifact even if startup failed before reports could be generated.
+
+Local and CI diagnostics are kept under `target/logs/<run-id>/` after the stack
+stops. Run IDs are UTC timestamps, for example `2026-11-17T14-32-08.123Z`.
+Start with `stack.log` for startup and cleanup progress, timings, and errors.
+Image build and pull output goes under `builds/`; container output goes under
+`containers/`. Use synthetic test data and never log real credentials. Log
+redaction is best-effort, not a guarantee.
+
+The suite uses two Playwright workers locally and in CI because they share one
+stack, and more Chromium instances can exhaust devcontainer memory.

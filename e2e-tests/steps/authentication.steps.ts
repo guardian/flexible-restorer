@@ -1,6 +1,6 @@
 import type { APIRequestContext } from "@playwright/test";
-import { When, Then, expect } from "../fixtures";
-import { createPanDomainCookie, type Role } from "../setup/panDomainCookie";
+import { When, Then, expect } from "./fixtures";
+import { createPanDomainCookie, type Role } from "../setup/pan-domain-cookie";
 
 /**
  * Steps for e2e-tests/features/authentication.feature.

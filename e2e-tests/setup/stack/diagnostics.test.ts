@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStackDiagnostics } from "./stackDiagnostics";
+import { createStackDiagnostics } from "./diagnostics";
 
 const directories: string[] = [];
 

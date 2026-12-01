@@ -8,8 +8,9 @@
         "skipLibCheck": true
     },
     "include": [
-        "setup/*.ts",
-        "images/*.ts",
+        "playwright.config.ts",
+        "setup/**/*.ts",
+        "container-images/*.ts",
         "scripts/prebuild.ts"
     ]
 }

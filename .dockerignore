@@ -6,6 +6,8 @@ project/target
 **/node_modules
 logs
 tmp
+e2e-tests/target
+e2e-tests/.features-gen
 e2e-tests/artifacts
 e2e-tests/logs
 e2e-tests/playwright-report

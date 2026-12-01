@@ -1,6 +1,6 @@
 import type { APIResponse, Download } from "@playwright/test";
-import { Given, When, Then, expect } from "../fixtures";
-import { getLastApiResponse, setLastApiResponse } from "./support/lastApiResponse";
+import { Given, When, Then, expect } from "./fixtures";
+import { getLastApiResponse, setLastApiResponse } from "./support/last-api-response";
 import { execFileSync } from "child_process";
 import { mkdtempSync } from "fs";
 import { tmpdir } from "os";
@@ -10,7 +10,7 @@ import { join } from "path";
  * Steps for e2e-tests/features/export.feature. Stack and sign-in Background
  * steps are shared from content-search.steps.ts; do not register duplicates.
  * The not-found assertion here is also reused by restore scenarios through
- * support/lastApiResponse.ts.
+ * support/last-api-response.ts.
  */
 // The download triggered by an export action, captured in the When step so the
 // following Then step can assert on it.

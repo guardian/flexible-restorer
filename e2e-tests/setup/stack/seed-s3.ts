@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import type { PanDomainKeys } from "./panDomainKeys";
+import type { PanDomainKeys } from "../pan-domain-keys";
 
 // Buckets/objects the restorer reads on startup and while serving. Names must
 // match what the app requests. Created in eu-west-1 to match the app's S3 client
@@ -23,7 +23,7 @@ const PAN_DOMAIN_SETTINGS_PUBLIC_FIXTURE =
 const SNAPSHOT_BUCKET = "flexible-snapshotter-code";
 const SECONDARY_SNAPSHOT_BUCKET = "flexible-secondary-snapshotter-code";
 
-// The whole fixtures tree is bind-mounted here by stackContainers.ts, so awslocal
+// The whole fixtures tree is bind-mounted by the LocalStack container, so awslocal
 // can copy the snapshot tree recursively without shipping a custom image.
 const FIXTURES_MOUNT = "/fixtures";
 const SNAPSHOTS_FIXTURE_DIR = "snapshots";

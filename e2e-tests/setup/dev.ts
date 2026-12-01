@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { once } from "node:events";
 
-const { startLocalStack, stopLocalStack } = require("../setup/stackContainers") as typeof import("../setup/stackContainers");
+import { startLocalStack, stopLocalStack } from "./stack";
 
 async function main() {
     const projectRoot = path.resolve(__dirname, "../..");

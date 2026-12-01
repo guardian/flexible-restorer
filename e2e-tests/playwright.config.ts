@@ -1,6 +1,8 @@
-const { defineConfig } = require("@playwright/test");
-const { defineBddConfig, cucumberReporter } = require("playwright-bdd");
-const path = require("path");
+import path from "node:path";
+import { defineConfig, type ReporterDescription } from "@playwright/test";
+import { defineBddConfig, cucumberReporter } from "playwright-bdd";
+
+const targetDir = path.join(__dirname, "target");
 
 // Generate Playwright tests from the BDD feature files. Only the features that
 // currently have step definitions are included here.
@@ -14,10 +16,13 @@ const bddTestDir = defineBddConfig({
         "features/export.feature",
         "features/content-restore.feature",
     ],
-    steps: ["fixtures.ts", "steps/*.ts"],
+    steps: ["steps/fixtures.ts", "steps/**/*.steps.ts"],
+    outputDir: path.join(targetDir, ".features-gen"),
 });
 
-module.exports = defineConfig({
+const githubReporter: ReporterDescription[] = process.env.CI ? [["github"]] : [];
+
+export default defineConfig({
     // Fail an individual test fast rather than letting a hung test hold the run.
     timeout: 15 * 1000,
     // Cap the entire run (global setup + all tests) so nothing can hang for
@@ -25,9 +30,10 @@ module.exports = defineConfig({
     // for the local stack on a cold cache, so keep it generous.
     globalTimeout: 15 * 60 * 1000,
     // Start a single local stack once for the whole run (see
-    // e2e/globalSetup.ts) and stop it afterwards, so workers all share one
+    // setup/global-setup.ts) and stop it afterwards, so workers all share one
     // stack instead of each booting their own in parallel.
-    globalSetup: path.join(__dirname, "setup/globalSetup.ts"),
+    globalSetup: path.join(__dirname, "setup/global-setup.ts"),
+    outputDir: path.join(targetDir, "test-results"),
     expect: {
         timeout: 10 * 1000,
     },
@@ -43,11 +49,11 @@ module.exports = defineConfig({
     retries: 1,
     reporter: [
         ["list"],
-        ...(process.env.CI ? [["github"]] : []),
+        ...githubReporter,
         [
             "html",
             {
-                outputFolder: path.join(__dirname, "playwright-report"),
+                outputFolder: path.join(targetDir, "playwright-report"),
                 open: "never",
             },
         ],
@@ -56,7 +62,7 @@ module.exports = defineConfig({
         ...(process.env.REPORT
             ? [
                 cucumberReporter("html", {
-                    outputFile: "cucumber-report/index.html",
+                    outputFile: path.join(targetDir, "cucumber-report/index.html"),
                     externalAttachments: true,
                 }),
             ]

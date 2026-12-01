@@ -1,9 +1,9 @@
-import { Before, Given, When, Then, expect } from "../fixtures";
-import { createPanDomainCookie } from "../setup/panDomainCookie";
+import { Before, Given, When, Then, expect } from "./fixtures";
+import { createPanDomainCookie } from "../setup/pan-domain-cookie";
 
 /**
  * Search scenarios and shared Background steps for the other features.
- * Import steps from ../fixtures to receive the shared localStack fixture.
+ * Import steps from ./fixtures to receive the shared localStack fixture.
  * It provides connection details, not an authenticated page: the sign-in step
  * below installs the pan-domain cookie, and navigation steps use localStack.baseUrl.
  * playwright-bdd shares step definitions across files; define these steps once.

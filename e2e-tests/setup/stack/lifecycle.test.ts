@@ -1,6 +1,6 @@
 import { setImmediate } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
-import { settleAll, createStackResources, type StackReporter } from "./stackLifecycle";
+import { settleAll, createStackResources, type StackReporter } from "./lifecycle";
 
 function deferred<Result>() {
     let resolve!: (value: Result) => void;

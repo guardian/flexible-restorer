@@ -1,10 +1,10 @@
 import path from "path";
-import { startLocalStack, stopLocalStack } from "./stackContainers";
+import { startLocalStack, stopLocalStack } from "./stack";
 import {
     isStackReachable,
     readSharedStackInfo,
-} from "./sharedStack";
-import { createStackDiagnostics } from "./stackDiagnostics";
+} from "./shared-stack";
+import { createStackDiagnostics } from "./stack/diagnostics";
 
 /**
  * Playwright global setup: boot a SINGLE local stack for the whole test run and

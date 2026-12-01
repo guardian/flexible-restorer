@@ -1,7 +1,7 @@
 import path from "path";
 import { test as base, createBdd } from "playwright-bdd";
 import { expect } from "@playwright/test";
-import { readSharedStackInfo, type SharedStackInfo } from "./setup/sharedStack";
+import { readSharedStackInfo, type SharedStackInfo } from "../setup/shared-stack";
 
 type WorkerFixtures = {
     localStack: SharedStackInfo & { cookieUrl: string };
@@ -12,7 +12,7 @@ type WorkerFixtures = {
  *
  * It exposes a worker-scoped `localStack` fixture that reuses the single local
  * stack started once for the whole run by global setup (see
- * `e2e-tests/setup/globalSetup.ts`) — or by `mise run dev:local` during
+ * `e2e-tests/setup/global-setup.ts`) or by `mise run dev:local` during
  * development. Every worker connects to that same stack via the shared metadata
  * file, so we never boot multiple stacks in parallel. Steps are responsible for
  * navigating to `localStack.baseUrl` and signing in. Import `Given / When / Then`
@@ -21,7 +21,7 @@ type WorkerFixtures = {
 export const test = base.extend<object, WorkerFixtures>({
     localStack: [
         async ({ }, use) => {
-            const projectRoot = path.resolve(__dirname, "..");
+            const projectRoot = path.resolve(__dirname, "../..");
 
             // Global setup guarantees a single stack is running and has published
             // its connection details. Every worker reuses it — none boots its own.

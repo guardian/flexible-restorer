@@ -28,7 +28,7 @@ export function createStackDiagnostics(
     const reportedErrors = new Set<unknown>();
     let writeFailed = false;
 
-    const directory = path.join(projectRoot, "e2e-tests/logs", runId);
+    const directory = path.join(projectRoot, "e2e-tests/target/logs", runId);
 
     function redact(text: string): string {
         let redacted = stripVTControlCharacters(text)

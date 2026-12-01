@@ -1,5 +1,5 @@
 import type { Request } from "@playwright/test";
-import { Before, Given, When, Then, expect } from "../fixtures";
+import { Before, Given, When, Then, expect } from "./fixtures";
 
 /**
  * Steps for e2e-tests/features/analytics.feature.
