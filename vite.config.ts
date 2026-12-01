@@ -34,6 +34,9 @@ export default defineConfig(({ command }) => ({
     // nginx forwards the TLS dev domain as the Host header; allow it (and its
     // subdomains) so Vite's host check doesn't reject the proxied requests (403).
     allowedHosts: [".dev-gutools.co.uk"],
+    // Standalone dev: Play's page is served from the TLS dev domain while modules
+    // load from localhost:5173, so that origin must be allowed (Vite defaults to localhost only).
+    cors: { origin: [/^https:\/\/([\w-]+\.)*dev-gutools\.co\.uk$/, /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/] },
     // Behind the nginx dev proxy the HMR websocket is served over wss on 443 on
     // the TLS dev domain (the socket path comes from `base`, /vite-dev/, so don't
     // set `path` too or it gets doubled). Standalone dev uses Vite's defaults
