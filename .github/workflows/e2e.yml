@@ -19,17 +19,17 @@ jobs:
               with:
                   persist-credentials: false
 
-            # The Playwright e2e suite (e2e-tests/) needs Node 18+. Install a
-            # modern Node explicitly and cache from the root lockfile, which now
-            # includes the e2e dependencies.
             - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version-file: ".tool-versions"
                   cache: npm
-                  cache-dependency-path: "package-lock.json"
+                  cache-dependency-path: "e2e-tests/package-lock.json"
 
             - name: Install dependencies
-              run: npm ci
+              run: npm --prefix e2e-tests ci
+
+            - name: Unit test and typecheck e2e helpers
+              run: npm --prefix e2e-tests run test:unit
 
             - name: Cache sbt dependencies (ivy/coursier)
               uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -53,16 +53,16 @@ jobs:
               uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: ~/.cache/ms-playwright
-                  key: ${{ runner.os }}-${{ runner.arch }}-playwright-chromium-${{ hashFiles('package-lock.json') }}
+                  key: ${{ runner.os }}-${{ runner.arch }}-playwright-chromium-${{ hashFiles('e2e-tests/package-lock.json') }}
                   restore-keys: |
                       ${{ runner.os }}-${{ runner.arch }}-playwright-chromium-
 
             - name: Install Playwright browser
               if: steps.playwright-cache.outputs.cache-hit != 'true'
-              run: npx playwright install chromium
+              run: npm --prefix e2e-tests run test:install-browser
 
             - name: Verify Chromium can launch
-              run: npx tsx e2e-tests/setup/verify-chromium.ts
+              run: npm --prefix e2e-tests run test:verify-browser
 
             # Pre-build the mock and nginx images. Buildx restores and saves layers between runs
             # using the GitHub Actions cache, with a separate scope per image.
@@ -76,18 +76,13 @@ jobs:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   E2E_BUILD_CACHE: gha
               with:
-                  script: await exec.exec('npm', ['run', 'e2e:prebuild']);
+                    script: await exec.exec('npm', ['--prefix', 'e2e-tests', 'run', 'prebuild']);
 
             - name: Run e2e tests
-              # Generate the BDD tests from the feature files, then run them.
-              # REPORT=1 also produces the Cucumber HTML report.
+              run: npm --prefix e2e-tests run test:ci
               env:
-                  REPORT: "1"
                   E2E_MOCK_API_IMAGE: flexible-restorer-mock-api-e2e:prebuild
                   E2E_NGINX_IMAGE: flexible-restorer-nginx-e2e:prebuild
-              run: |
-                  npx bddgen --config=e2e-tests/playwright.config.js
-                  npm run test:ci
 
             # Publish both HTML reports, including captured attachments, after
             # successful or failed runs, but not cancelled runs.

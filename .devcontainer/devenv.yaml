@@ -49,7 +49,9 @@ forwardPorts:
 postCreateCommand:
   - cmd: 'PATH="$HOME/.local/share/mise/shims:$PATH" npm ci'
     workingDirectory: "."
-  - cmd: 'PATH="$HOME/.local/share/mise/shims:$PATH" npx playwright install chromium --with-deps'
+  - cmd: 'PATH="$HOME/.local/share/mise/shims:$PATH" npm --prefix e2e-tests ci'
+    workingDirectory: "."
+  - cmd: 'PATH="$HOME/.local/share/mise/shims:$PATH" npm --prefix e2e-tests run test:install-browser -- --with-deps'
     workingDirectory: "."
   - cmd: "docker pull localstack/localstack:4"
     workingDirectory: "."

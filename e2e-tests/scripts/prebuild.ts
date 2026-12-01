@@ -1,9 +1,10 @@
+import path from "node:path";
 import { createStackDiagnostics } from "../setup/stackDiagnostics";
 import { buildStackImages, LOCALSTACK_IMAGE, runCommand } from "../setup/stackImages";
 import { settleAll } from "../setup/stackLifecycle";
 
 async function main(): Promise<void> {
-    const projectRoot = process.cwd();
+    const projectRoot = path.resolve(__dirname, "../..");
     const diagnostics = createStackDiagnostics(projectRoot);
 
     try {

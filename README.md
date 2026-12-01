@@ -73,21 +73,11 @@ flowchart LR
 The app will then be accessible locally at: <https://restorer.local.dev-gutools.co.uk/>
 
 
-## Run end-to-end tests headlessly
+## Run end-to-end tests
 
-Use:
-
-```
-npm run test
-
-```
-
-Testing interactively
-
-run `npm run test:ui` in your `devcontainer` terminal
-Open a browser on your host machine and point it at localhost:9323 to open the Playwright UI
-
-Playwright discovers and runs the specs under `e2e-tests/steps`.
+From the repository root, run `mise run test` to start or reuse the
+local stack and run the suite. See the [e2e README](e2e-tests/README.md) for
+installation, Playwright UI mode, and the other commands.
 
 ### E2E reports
 
