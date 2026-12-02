@@ -58,12 +58,17 @@ const restorerApi = createApi({
 	}),
 });
 
-const { useGetSnapshotListQuery, useGetSnapshotQuery, useGetUserQuery } =
-	restorerApi;
+const {
+	useGetSnapshotListQuery,
+	useLazyGetSnapshotListQuery,
+	useGetSnapshotQuery,
+	useGetUserQuery,
+} = restorerApi;
 
 export {
 	restorerApi,
 	useGetSnapshotListQuery,
+	useLazyGetSnapshotListQuery,
 	useGetSnapshotQuery,
 	useGetUserQuery,
 };

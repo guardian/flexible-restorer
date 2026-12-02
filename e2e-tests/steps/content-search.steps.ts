@@ -47,8 +47,8 @@ Given("I am using the splash screen search page", async ({ page, localStack }) =
 // --- Find version history from a valid Composer URL ---------------------------
 
 When("I submit a valid Content API URL in the search form", async ({ page}) => {
-    page.getByLabel("Enter a composer url:");
-    let composerUrlInput = page.getByLabel("Enter a composer url:");
+    page.getByLabel("Composer URL");
+    let composerUrlInput = page.getByLabel("Composer URL");
 
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
@@ -80,8 +80,8 @@ Then(
 // --- Find version history by entering only a content id -----------------------
 
 When("I submit a content id value in the search form", async ({ page }) => {
-    page.getByLabel("Enter a composer url:");
-    let composerUrlInput = page.getByLabel("Enter a composer url:");
+    page.getByLabel("Composer URL");
+    let composerUrlInput = page.getByLabel("Composer URL");
 
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
@@ -132,7 +132,7 @@ Then(
 // --- Search cannot be submitted while the query is empty ----------------------
 
 When("the query input is empty", async ({ page }) => {
-    const composerUrlInput = page.getByLabel("Enter a composer url:");
+    const composerUrlInput = page.getByLabel("Composer URL");
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
     });
@@ -145,7 +145,7 @@ Then("the Search button should be disabled", async ({ page }) => {
 });
 
 Then("the form should require a query value", async ({ page }) => {
-    const composerUrlInput = page.getByLabel("Enter a composer url:");
+    const composerUrlInput = page.getByLabel("Composer URL");
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
     });
@@ -157,8 +157,8 @@ Then("the form should require a query value", async ({ page }) => {
 // --- Trailing slash produces an empty hash segment ----------------------------
 
 When("I submit a URL that ends with a trailing slash", async ({ page }) => {
-    page.getByLabel("Enter a composer url:");
-    let composerUrlInput = page.getByLabel("Enter a composer url:");
+    page.getByLabel("Composer URL");
+    let composerUrlInput = page.getByLabel("Composer URL");
 
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
@@ -190,8 +190,8 @@ Then(
 // --- Error when no snapshots exist --------------------------------------------
 
 When("I submit a content id that has no snapshots", async ({ page }) => {
-   page.getByLabel("Enter a composer url:");
-    let composerUrlInput = page.getByLabel("Enter a composer url:");
+   page.getByLabel("Composer URL");
+    let composerUrlInput = page.getByLabel("Composer URL");
 
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,

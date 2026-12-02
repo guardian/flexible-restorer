@@ -38,7 +38,7 @@ Given("the analytics service is active", async ({ page, localStack }) => {
     await page.goto(localStack.baseUrl, { waitUntil: "domcontentloaded" });
     // The splash screen's search box is a reliable signal that the SPA has
     // bootstrapped and the initial route has resolved.
-    await expect(page.getByLabel("Enter a composer url:")).toBeVisible({
+    await expect(page.getByLabel("Composer URL")).toBeVisible({
         timeout: timeout,
     });
 });
