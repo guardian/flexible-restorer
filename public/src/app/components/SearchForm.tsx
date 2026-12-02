@@ -3,7 +3,11 @@ import { css } from '@emotion/react';
 import { baseColors } from '@guardian/stand';
 import { Button } from '@guardian/stand/Button';
 import type { ButtonTheme } from '@guardian/stand/Button';
+import { componentGrid, Grid, Item } from '@guardian/stand/Grid';
+import type { GridTheme } from '@guardian/stand/Grid';
 import { TextInput } from '@guardian/stand/TextInput';
+import { Typography } from '@guardian/stand/Typography';
+import { from } from '@guardian/stand/utils';
 import { useState } from 'react';
 import type { FormEvent, FunctionComponent } from 'react';
 import { useBrowserRouter } from './hooks/useBrowserRouter';
@@ -17,11 +21,33 @@ export type SearchFormProps = {
 	initialQuery?: string;
 };
 
-const formCss = css({
-	display: 'flex',
-	flexDirection: 'column',
-	alignItems: 'flex-start',
-	gap: '8px',
+const gridTheme: GridTheme = {
+	shared: { alignItems: 'flex-start', width: 'auto' },
+};
+
+// Two of Stand's 12 grid columns plus one 16px gutter, capped at 192px. The
+// Grid's own padding is subtracted so the input starts at exactly this edge.
+const inputLeftEdge = 'min(192px, calc((100% - 5 * 16px) / 6))';
+const gridCss = css`
+	${from.sm} {
+		margin-left: calc(${inputLeftEdge} - ${componentGrid.sm.padding});
+	}
+	${from.md} {
+		margin-left: calc(${inputLeftEdge} - ${componentGrid.md.padding});
+	}
+	${from.lg} {
+		margin-left: calc(${inputLeftEdge} - ${componentGrid.lg.padding});
+	}
+`;
+
+// Padding is on top of the Grid's 16px row gap below.
+const headingCss = css({ margin: 0, padding: '44px 0 32px' });
+
+// Skip the TextInput's label, description, gaps and input margin (Stand form
+// tokens), plus its 1px border, so the button lines up with the input even
+// when an error is shown below it.
+const buttonItemCss = css({
+	marginTop: 'calc(1rem * 1.15 + 0.875rem * 1.3 + 3 * 0.25rem + 1px)',
 });
 
 const { teal } = baseColors;
@@ -83,28 +109,42 @@ export const SearchForm: FunctionComponent<SearchFormProps> = ({
 		<form
 			noValidate
 			name="search"
-			css={formCss}
 			onSubmit={(event) => void handleSubmit(event)}
 		>
-			<TextInput
-				label="Composer URL"
-				description="Enter a composer URL and fetch to view its content"
-				type="text"
-				isRequired
-				value={query}
-				onChange={handleChange}
-				isInvalid={error !== ''}
-				error={error}
-			/>
-			<Button
-				type="submit"
-				size="sm"
-				icon="upload_2"
-				theme={buttonTheme}
-				isDisabled={!query || isFetching}
-			>
-				Fetch
-			</Button>
+			<Grid theme={gridTheme} cssOverrides={gridCss}>
+				<Item size={12}>
+					<Typography
+						element="h1"
+						variant="titleLg"
+						cssOverrides={headingCss}
+					>
+						Welcome to Restorer
+					</Typography>
+				</Item>
+				<Item size={{ sm: 'grow', md: 6, lg: 5 }}>
+					<TextInput
+						label="Composer URL"
+						description="Enter a composer URL and fetch to view its content"
+						type="text"
+						fluid
+						isRequired
+						value={query}
+						onChange={handleChange}
+						isInvalid={error !== ''}
+						error={error}
+					/>
+				</Item>
+				<Item size="auto" cssOverrides={buttonItemCss}>
+					<Button
+						type="submit"
+						icon="upload_2"
+						theme={buttonTheme}
+						isDisabled={!query || isFetching}
+					>
+						Fetch
+					</Button>
+				</Item>
+			</Grid>
 		</form>
 	);
 };

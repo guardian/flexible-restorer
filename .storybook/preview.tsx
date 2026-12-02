@@ -11,6 +11,8 @@ import { viewerSlice } from '../public/src/app/components/store/viewerSlice';
 import type { ViewerState } from '../public/src/app/components/store/viewerSlice';
 import { handlers } from './handlers';
 import '@guardian/stand/fonts/MaterialSymbolsOutlined.css';
+// The app loads the hosted copy of this from main.scala.html.
+import '@guardian/stand/fonts/OpenSans.css';
 import '../public/src/app/fonts.css';
 import '../public/gu-noting.css';
 

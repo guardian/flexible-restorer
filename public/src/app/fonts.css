@@ -39,3 +39,14 @@
 	font-style: normal;
 	font-display: swap;
 }
+
+/* Used by Stand's title typography and TopBar tool name; Stand only uses the
+   bold weight. Hosted on the Guardian CDN as recommended by Stand's README. */
+@font-face {
+	font-family: 'GH Guardian Headline';
+	src: url('https://assets.guim.co.uk/static/frontend/fonts/guardian-headline/full-not-hinted/GHGuardianHeadline-Bold.woff2')
+		format('woff2');
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
