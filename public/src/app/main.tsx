@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { App } from './components/App';
 import { store } from './components/store/store';
 
+import '@guardian/stand/fonts/MaterialSymbolsOutlined.css';
 import './fonts.css';
 import '../../gu-noting.css';
 

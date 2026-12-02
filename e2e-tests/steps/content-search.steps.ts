@@ -59,7 +59,7 @@ When("I submit a valid Content API URL in the search form", async ({ page}) => {
         "https://composer.code.dev-gutools.co.uk/content/568c4110e4b0c73bdb0e52df",
     );
 
-    const searchButton = page.getByRole("button", { name: "Search" });
+    const searchButton = page.getByRole("button", { name: "Fetch" });
     await expect(searchButton).toBeEnabled();
     await searchButton.click();
 });
@@ -92,7 +92,7 @@ When("I submit a content id value in the search form", async ({ page }) => {
         "568c4110e4b0c73bdb0e52df",
     );
 
-    const searchButton = page.getByRole("button", { name: "Search" });
+    const searchButton = page.getByRole("button", { name: "Fetch" });
     await expect(searchButton).toBeEnabled();
     await searchButton.click();
 });
@@ -140,7 +140,7 @@ When("the query input is empty", async ({ page }) => {
 });
 
 Then("the Search button should be disabled", async ({ page }) => {
-    const searchButton = page.getByRole("button", { name: "Search" });
+    const searchButton = page.getByRole("button", { name: "Fetch" });
     await expect(searchButton).toBeDisabled();
 });
 
@@ -169,7 +169,7 @@ When("I submit a URL that ends with a trailing slash", async ({ page }) => {
         "https://composer.code.dev-gutools.co.uk/content/568c4110e4b0c73bdb0e52df/",
     );
 
-    const searchButton = page.getByRole("button", { name: "Search" });
+    const searchButton = page.getByRole("button", { name: "Fetch" });
     await expect(searchButton).toBeEnabled();
     await searchButton.click();
 });
@@ -202,7 +202,7 @@ When("I submit a content id that has no snapshots", async ({ page }) => {
         "https://composer.code.dev-gutools.co.uk/content/missingId",
     );
 
-    const searchButton = page.getByRole("button", { name: "Search" });
+    const searchButton = page.getByRole("button", { name: "Fetch" });
     await expect(searchButton).toBeEnabled();
     await searchButton.click();
 });

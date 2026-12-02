@@ -1,6 +1,8 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import { baseColors } from '@guardian/stand';
 import { Button } from '@guardian/stand/Button';
+import type { ButtonTheme } from '@guardian/stand/Button';
 import { TextInput } from '@guardian/stand/TextInput';
 import { useState } from 'react';
 import type { FormEvent, FunctionComponent } from 'react';
@@ -23,6 +25,26 @@ const formCss = css({
 	alignItems: 'center',
 	gap: '8px',
 });
+
+const { teal } = baseColors;
+
+// Hover/active step down the teal scale, mirroring the default primary blue.
+const buttonTheme: ButtonTheme = {
+	primary: {
+		shared: {
+			backgroundColor: teal[200],
+			border: `0.0625rem solid ${teal[200]}`,
+			hover: {
+				backgroundColor: teal[100],
+				border: `0.0625rem solid ${teal[100]}`,
+			},
+			active: {
+				backgroundColor: teal[50],
+				border: `0.0625rem solid ${teal[50]}`,
+			},
+		},
+	},
+};
 
 /**
  * Splash-screen search form.
@@ -52,8 +74,14 @@ export const SearchForm: FunctionComponent<SearchFormProps> = ({
 				value={query}
 				onChange={setQuery}
 			/>
-			<Button type="submit" size="sm" isDisabled={!query}>
-				Search
+			<Button
+				type="submit"
+				size="sm"
+				icon="upload_2"
+				theme={buttonTheme}
+				isDisabled={!query}
+			>
+				Fetch
 			</Button>
 		</form>
 	);

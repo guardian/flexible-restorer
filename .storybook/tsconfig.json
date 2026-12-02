@@ -1,0 +1,4 @@
+// Lets the editor find the Storybook project for files in this folder.
+{
+  "extends": "../tsconfig.storybook.json"
+}
