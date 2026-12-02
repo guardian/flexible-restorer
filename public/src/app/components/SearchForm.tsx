@@ -3,11 +3,10 @@ import { css } from '@emotion/react';
 import { baseColors } from '@guardian/stand';
 import { Button } from '@guardian/stand/Button';
 import type { ButtonTheme } from '@guardian/stand/Button';
-import { componentGrid, Grid, Item } from '@guardian/stand/Grid';
+import { Grid, Item } from '@guardian/stand/Grid';
 import type { GridTheme } from '@guardian/stand/Grid';
 import { TextInput } from '@guardian/stand/TextInput';
 import { Typography } from '@guardian/stand/Typography';
-import { from } from '@guardian/stand/utils';
 import { useState } from 'react';
 import type { FormEvent, FunctionComponent } from 'react';
 import { useBrowserRouter } from './hooks/useBrowserRouter';
@@ -25,30 +24,26 @@ const gridTheme: GridTheme = {
 	shared: { alignItems: 'flex-start', width: 'auto' },
 };
 
-// Two of Stand's 12 grid columns plus one 16px gutter, capped at 192px. The
-// Grid's own padding is subtracted so the input starts at exactly this edge.
-const inputLeftEdge = 'min(192px, calc((100% - 5 * 16px) / 6))';
-const gridCss = css`
-	${from.sm} {
-		margin-left: calc(${inputLeftEdge} - ${componentGrid.sm.padding});
-	}
-	${from.md} {
-		margin-left: calc(${inputLeftEdge} - ${componentGrid.md.padding});
-	}
-	${from.lg} {
-		margin-left: calc(${inputLeftEdge} - ${componentGrid.lg.padding});
-	}
-`;
+const gridCss = css({ marginLeft: '192px' });
 
 // Padding is on top of the Grid's 16px row gap below.
-const headingCss = css({ margin: 0, padding: '44px 0 32px' });
+const headingCss = css({ margin: 0, padding: '23px 0 32px' });
 
 // Skip the TextInput's label, description, gaps and input margin (Stand form
 // tokens), plus its 1px border, so the button lines up with the input even
 // when an error is shown below it.
-const buttonItemCss = css({
+const buttonWrapperCss = css({
+	flexShrink: 0,
 	marginTop: 'calc(1rem * 1.15 + 0.875rem * 1.3 + 3 * 0.25rem + 1px)',
 });
+
+const searchRowCss = css({
+	display: 'flex',
+	alignItems: 'flex-start',
+	gap: '12px',
+});
+
+const inputWrapperCss = css({ flex: 1, minWidth: 0 });
 
 const { teal } = baseColors;
 
@@ -121,28 +116,32 @@ export const SearchForm: FunctionComponent<SearchFormProps> = ({
 						Welcome to Restorer
 					</Typography>
 				</Item>
-				<Item size={{ sm: 'grow', md: 6, lg: 5 }}>
-					<TextInput
-						label="Composer URL"
-						description="Enter a composer URL and fetch to view its content"
-						type="text"
-						fluid
-						isRequired
-						value={query}
-						onChange={handleChange}
-						isInvalid={error !== ''}
-						error={error}
-					/>
-				</Item>
-				<Item size="auto" cssOverrides={buttonItemCss}>
-					<Button
-						type="submit"
-						icon="upload_2"
-						theme={buttonTheme}
-						isDisabled={!query || isFetching}
-					>
-						Fetch
-					</Button>
+				<Item size={{ sm: 'grow', md: 7, lg: 5 }}>
+					<div css={searchRowCss}>
+						<div css={inputWrapperCss}>
+							<TextInput
+								label="Composer URL"
+								description="Enter a composer URL and fetch to view its content"
+								type="text"
+								fluid
+								isRequired
+								value={query}
+								onChange={handleChange}
+								isInvalid={error !== ''}
+								error={error}
+							/>
+						</div>
+						<div css={buttonWrapperCss}>
+							<Button
+								type="submit"
+								icon="upload_2"
+								theme={buttonTheme}
+								isDisabled={!query || isFetching}
+							>
+								Fetch
+							</Button>
+						</div>
+					</div>
 				</Item>
 			</Grid>
 		</form>
