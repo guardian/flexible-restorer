@@ -174,16 +174,16 @@ When("I submit a URL that ends with a trailing slash", async ({ page }) => {
     await searchButton.click();
 });
 
-Then("navigation should be built from the final path segment", async ({ page }) => {
-    const url = page.url();
-    expect(url).toContain("content//version");
-});
-
 Then(
-    "the resulting version history route can contain an empty content id segment",
-    async ({ page }) => {
-        const url = page.url();
-        expect(url).toContain("content//version");
+    "I should stay on the splash screen with an error on the Composer URL input",
+    async ({ page, localStack }) => {
+        // The empty final segment makes the version list request fail with 404.
+        await expect(page.getByText("Failed to load snapshots (404)")).toBeVisible({
+            timeout: timeout,
+        });
+        await expect(page.getByLabel("Composer URL")).toHaveAttribute("aria-invalid", "true");
+        expect(new URL(page.url()).pathname).toBe("/");
+        expect(page.url().startsWith(localStack.baseUrl)).toBe(true);
     },
 );
 

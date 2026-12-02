@@ -30,13 +30,12 @@ Feature: Find content version history from the splash screen
     And the form should require a query value
   # Evidence: public/src/app/templates/splash-screen.html#L16-L26 (ng-required input & ng-disabled Search button)
 
-  Scenario: A trailing slash in the submitted URL produces an empty hash segment
+  Scenario: A trailing slash in the submitted URL shows an error
     Given I am an editor recovering and reviewing content
     And I am using the splash screen search page
     When I submit a URL that ends with a trailing slash
-    Then navigation should be built from the final path segment
-    And the resulting version history route can contain an empty content id segment
-  # Evidence: public/src/app/controllers/SearchFormCtrl.js#L10-L12 (final path segment via split('/'))
+    Then I should stay on the splash screen with an error on the Composer URL input
+  # Evidence: public/src/app/components/SearchForm.tsx (final path segment via split('/'); fetch before navigating)
 
   Scenario: An editor sees an error when no snapshots exist for the searched content
     Given I am an editor recovering and reviewing content
