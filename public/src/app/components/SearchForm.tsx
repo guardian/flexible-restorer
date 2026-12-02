@@ -17,14 +17,10 @@ export type SearchFormProps = {
 	initialQuery?: string;
 };
 
-// Fill the column height and centre the label/input/button. No Stand theme
-// covers this layout, so the styles live inline with Emotion.
 const formCss = css({
-	height: '100%',
 	display: 'flex',
 	flexDirection: 'column',
-	justifyContent: 'center',
-	alignItems: 'center',
+	alignItems: 'flex-start',
 	gap: '8px',
 });
 
