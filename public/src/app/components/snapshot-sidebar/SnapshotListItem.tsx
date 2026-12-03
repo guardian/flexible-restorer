@@ -1,13 +1,18 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
-import { semanticSpacing } from '@guardian/stand';
+import { semanticColors, semanticSpacing } from '@guardian/stand';
 import { TableCell, TableRow } from '@guardian/stand/Table';
+import { Tooltip } from '@guardian/stand/Tooltip';
 import { Typography } from '@guardian/stand/Typography';
 import type { FunctionComponent } from 'react';
 import type { SnapshotIdViewModel } from '../models/snapshotId';
 import { icons } from '../styles/icons';
 import { palette } from '../styles/palette';
-import { formatSnapshotDateTime, relativeDate } from '../utils/dateFormat';
+import {
+	formatSnapshotDateTime,
+	formatWorldTimes,
+	relativeDate,
+} from '../utils/dateFormat';
 
 const item = (isActive: boolean, isLaunch = false) =>
 	css({
@@ -40,7 +45,23 @@ const itemLine = css({ margin: 0, font: 'inherit' });
 
 const itemMetaLine = css({ margin: 0 });
 
-const itemActualDate = css({ fontWeight: 'bold' });
+const itemActualDate = css({
+	display: 'flex',
+	alignItems: 'center',
+	gap: semanticSpacing.stackXxs,
+	fontWeight: 'bold',
+});
+
+const worldTimeLine = css({ display: 'block', whiteSpace: 'nowrap' });
+
+// Applies to the "?" trigger, the popup and its arrow.
+const worldTimeTooltipTheme = {
+	shared: {
+		backgroundColor: semanticColors.bg.raisedLevel2Inverse,
+		color: semanticColors.text.strongerInverse,
+	},
+};
+const worldTimeTextTheme = { color: semanticColors.text.strongerInverse };
 
 // Launch reasons are rendered bold and larger.
 const highlightLaunch = css({ fontWeight: 'bold', fontSize: '15px' });
@@ -135,7 +156,21 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 
 			<TableCell cssOverrides={[itemContent, columnDivider]}>
 				<h6 css={[itemLine, itemActualDate]}>
-					{formatSnapshotDateTime(snapshot.createdDate)}
+					<span>{formatSnapshotDateTime(snapshot.createdDate)}</span>
+					<Tooltip placement="top" theme={worldTimeTooltipTheme}>
+						{formatWorldTimes(snapshot.createdDate).map(
+							({ region, time }) => (
+								<Typography
+									key={region}
+									variant="bodyXs"
+									theme={worldTimeTextTheme}
+									cssOverrides={worldTimeLine}
+								>
+									{region}: {time}
+								</Typography>
+							),
+						)}
+					</Tooltip>
 				</h6>
 				<Typography
 					element="h6"
