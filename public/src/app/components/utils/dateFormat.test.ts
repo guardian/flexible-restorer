@@ -3,6 +3,7 @@ import {
 	formatCreatedDate,
 	formatGroupDate,
 	formatLongDate,
+	formatSnapshotDateTime,
 	relativeDate,
 } from './dateFormat';
 
@@ -37,6 +38,17 @@ describe('formatCreatedDate', () => {
 describe('formatLongDate', () => {
 	it('formats as "EEE d MMMM yyyy"', () => {
 		expect(formatLongDate(at(2026, 9, 3))).toBe('Sat 3 October 2026');
+	});
+});
+
+describe('formatSnapshotDateTime', () => {
+	it('formats as "HH:mm, dd MMM yyyy" with a 24-hour clock', () => {
+		expect(formatSnapshotDateTime(at(2026, 9, 3, 14, 30, 45))).toBe(
+			'14:30, 03 Oct 2026',
+		);
+		expect(formatSnapshotDateTime(at(2026, 0, 1, 9, 5, 7))).toBe(
+			'09:05, 01 Jan 2026',
+		);
 	});
 });
 

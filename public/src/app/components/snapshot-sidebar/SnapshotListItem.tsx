@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import { semanticSpacing } from '@guardian/stand';
 import { TableCell, TableRow } from '@guardian/stand/Table';
+import { Typography } from '@guardian/stand/Typography';
 import type { FunctionComponent } from 'react';
 import type { SnapshotIdViewModel } from '../models/snapshotId';
 import { icons } from '../styles/icons';
 import { palette } from '../styles/palette';
-import { formatCreatedDate, relativeDate } from '../utils/dateFormat';
+import { formatSnapshotDateTime, relativeDate } from '../utils/dateFormat';
 
 const item = (isActive: boolean, isLaunch = false) =>
 	css({
@@ -20,27 +22,30 @@ const item = (isActive: boolean, isLaunch = false) =>
 		}),
 	});
 
-const itemIndex = css({
-	textAlign: 'center',
-	borderRight: `1px solid ${palette.grey400}`,
+// A 1px line on the right edge, inset so it doesn't touch the row's top and bottom.
+const columnDivider = css({
+	background: `linear-gradient(${palette.grey400}, ${palette.grey400}) right center / 1px 80% no-repeat`,
 });
 
+const itemIndex = css({ textAlign: 'center' });
+
 const itemContent = css({
-	borderRight: `1px solid ${palette.grey400}`,
+	display: 'flex',
+	flexDirection: 'column',
+	gap: semanticSpacing.stackXxs,
 });
 
 // Individual date and reason lines; reset the browser's h6 font and margins.
 const itemLine = css({ margin: 0, font: 'inherit' });
+
+const itemMetaLine = css({ margin: 0 });
 
 const itemActualDate = css({ fontWeight: 'bold' });
 
 // Launch reasons are rendered bold and larger.
 const highlightLaunch = css({ fontWeight: 'bold', fontSize: '15px' });
 
-const itemStates = css({
-	fontSize: 'small',
-	borderRight: `1px solid ${palette.grey400}`,
-});
+const itemStates = css({ fontSize: 'small' });
 
 const itemStatus = (isLaunch = false) =>
 	css({
@@ -114,7 +119,6 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 }) => {
 	const { comments } = snapshot;
 	const showCommentsOff = comments.defined !== undefined && !comments.on;
-	const createdDate = formatCreatedDate(snapshot.createdDate);
 
 	return (
 		<TableRow
@@ -125,17 +129,28 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 			onAction={onSelect}
 			cssOverrides={item(isActive, snapshot.becauseOfLaunch)}
 		>
-			<TableCell cssOverrides={itemIndex}>
+			<TableCell cssOverrides={[itemIndex, columnDivider]}>
 				{snapshot.revisionId ?? fallbackRevision}
 			</TableCell>
 
-			<TableCell cssOverrides={itemContent}>
+			<TableCell cssOverrides={[itemContent, columnDivider]}>
 				<h6 css={[itemLine, itemActualDate]}>
-					{createdDate.prefix}
-					<sup>{createdDate.ordinal}</sup> {createdDate.month}
+					{formatSnapshotDateTime(snapshot.createdDate)}
 				</h6>
-				<h6 css={itemLine}>{relativeDate(snapshot.createdDate)} ago</h6>
-				<h6 css={itemLine}>Last modified by: {snapshot.userEmail}</h6>
+				<Typography
+					element="h6"
+					variant="bodyXs"
+					cssOverrides={itemMetaLine}
+				>
+					Updated {relativeDate(snapshot.createdDate)} ago
+				</Typography>
+				<Typography
+					element="h6"
+					variant="bodyXs"
+					cssOverrides={itemMetaLine}
+				>
+					Last modified: {snapshot.userEmail}
+				</Typography>
 				<h6
 					css={[
 						itemLine,
@@ -146,7 +161,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 				</h6>
 			</TableCell>
 
-			<TableCell cssOverrides={itemStates}>
+			<TableCell cssOverrides={[itemStates, columnDivider]}>
 				{snapshot.legallySensitive && (
 					<div
 						data-testid="legally-sensitive"
