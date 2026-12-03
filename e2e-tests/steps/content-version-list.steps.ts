@@ -52,7 +52,7 @@ Then(
     "I should see the list column labels for revision number, snapshot timing, and status",
     async ({ page }) => {
         await expect(page.getByText("No.", { exact: true })).toBeVisible({ timeout });
-        await expect(page.getByText("Snapped at & last modified", { exact: true })).toBeVisible({
+        await expect(page.getByText("Snapped and last modified", { exact: true })).toBeVisible({
             timeout,
         });
         await expect(page.getByText("Status", { exact: true })).toBeVisible({ timeout });
@@ -101,7 +101,7 @@ Then("I should see loading bars", async ({ page }) => {
 
 Then("I should not yet see the snapshot list content area", async ({ page }) => {
     // The list column headers only appear once loading completes.
-    await expect(page.getByText("Snapped at & last modified", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Snapped and last modified", { exact: true })).toHaveCount(0);
 });
 
 Given(
@@ -114,7 +114,7 @@ Given(
         await page.goto(`${localStack.baseUrl}/content/${SECONDARY_CONTENT_ID}/versions`, {
             waitUntil: "domcontentloaded",
         });
-        await expect(page.getByText("Snapped at & last modified", { exact: true })).toBeVisible({
+        await expect(page.getByText("Snapped and last modified", { exact: true })).toBeVisible({
             timeout: loadTimeout,
         });
     },
@@ -141,7 +141,7 @@ Given("version history data contains a snapshot without an explicit revision id"
         await page.goto(`${localStack.baseUrl}/content/${MISSING_REVISION_CONTENT_ID}/versions`, {
             waitUntil: "domcontentloaded",
         });
-        await expect(page.getByText("Snapped at & last modified", { exact: true })).toBeVisible({
+        await expect(page.getByText("Snapped and last modified", { exact: true })).toBeVisible({
             timeout: loadTimeout,
         });
     },

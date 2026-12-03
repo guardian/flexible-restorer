@@ -8,8 +8,10 @@ import {
 } from '@guardian/stand/Table';
 import type { FunctionComponent, ReactNode } from 'react';
 
-const COLUMN_COUNT = 3;
-const columns = { sm: 'max-content minmax(0, 3fr) minmax(0, 2fr)' };
+const COLUMN_COUNT = 4;
+const columns = {
+	sm: 'max-content minmax(0, 3fr) max-content minmax(0, 2fr)',
+};
 
 // `clip` (unlike Stand's `hidden`) isn't a scroll container, so the header can stick.
 const tableCss = css({ overflow: 'clip' });
@@ -36,8 +38,9 @@ export const SnapshotTable: FunctionComponent<{ children: ReactNode }> = ({
 				<span title="Content revision number">No.</span>
 			</TableColumnHeader>
 			<TableColumnHeader isRowHeader>
-				Snapped at &amp; last modified
+				Snapped and last modified
 			</TableColumnHeader>
+			<TableColumnHeader>States</TableColumnHeader>
 			<TableColumnHeader>Status</TableColumnHeader>
 		</TableHeader>
 		<TableBody>{children}</TableBody>

@@ -37,10 +37,13 @@ const itemActualDate = css({ fontWeight: 'bold' });
 // Launch reasons are rendered bold and larger.
 const highlightLaunch = css({ fontWeight: 'bold', fontSize: '15px' });
 
+const itemStates = css({
+	fontSize: 'small',
+	borderRight: `1px solid ${palette.grey400}`,
+});
+
 const itemStatus = (isLaunch = false) =>
 	css({
-		display: 'flex',
-		alignItems: 'flex-start',
 		fontSize: 'small',
 		// Launch snapshots show a faded rocket in the top-right of the row,
 		// positioned against the relatively-positioned row.
@@ -57,13 +60,6 @@ const itemStatus = (isLaunch = false) =>
 				}
 			: undefined,
 	});
-
-const statusLeft = css({ paddingRight: '5px' });
-
-const statusRight = css({
-	paddingLeft: '5px',
-	borderLeft: `1px solid ${palette.grey400}`,
-});
 
 const legallySensitive = css({
 	padding: 0,
@@ -150,33 +146,31 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 				</h6>
 			</TableCell>
 
-			<TableCell cssOverrides={itemStatus(snapshot.becauseOfLaunch)}>
-				<div css={statusLeft}>
-					{snapshot.legallySensitive && (
-						<div
-							data-testid="legally-sensitive"
-							css={legallySensitive}
-						/>
-					)}
-
-					{comments.on && (
-						<div css={commentsOn}>
-							<div css={commentsImage(true)} />
-							<div css={commentsText}>on</div>
-						</div>
-					)}
-
-					{showCommentsOff && (
-						<div css={commentsOff}>
-							<div css={commentsImage(false)} />
-							<div css={commentsText}>off</div>
-						</div>
-					)}
-				</div>
-
-				{snapshot.publishedState && (
-					<div css={statusRight}>{snapshot.publishedState}</div>
+			<TableCell cssOverrides={itemStates}>
+				{snapshot.legallySensitive && (
+					<div
+						data-testid="legally-sensitive"
+						css={legallySensitive}
+					/>
 				)}
+
+				{comments.on && (
+					<div css={commentsOn}>
+						<div css={commentsImage(true)} />
+						<div css={commentsText}>on</div>
+					</div>
+				)}
+
+				{showCommentsOff && (
+					<div css={commentsOff}>
+						<div css={commentsImage(false)} />
+						<div css={commentsText}>off</div>
+					</div>
+				)}
+			</TableCell>
+
+			<TableCell cssOverrides={itemStatus(snapshot.becauseOfLaunch)}>
+				{snapshot.publishedState}
 			</TableCell>
 		</TableRow>
 	);
