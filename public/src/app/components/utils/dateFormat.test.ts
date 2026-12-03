@@ -4,6 +4,7 @@ import {
 	formatGroupDate,
 	formatLongDate,
 	formatSnapshotDateTime,
+	formatWorldTimes,
 	relativeDate,
 } from './dateFormat';
 
@@ -49,6 +50,26 @@ describe('formatSnapshotDateTime', () => {
 		expect(formatSnapshotDateTime(at(2026, 0, 1, 9, 5, 7))).toBe(
 			'09:05, 01 Jan 2026',
 		);
+	});
+});
+
+describe('formatWorldTimes', () => {
+	it('shows summer time zones in June', () => {
+		expect(formatWorldTimes(new Date('2026-06-12T03:21:15Z'))).toEqual([
+			{ region: 'UK', time: '04:21 BST' },
+			{ region: 'EU', time: '05:21 CEST' },
+			{ region: 'US', time: '23:21 EDT' },
+			{ region: 'AU', time: '13:21 AEST' },
+		]);
+	});
+
+	it('follows daylight saving changes in December', () => {
+		expect(formatWorldTimes(new Date('2026-12-03T15:00:00Z'))).toEqual([
+			{ region: 'UK', time: '15:00 GMT' },
+			{ region: 'EU', time: '16:00 CET' },
+			{ region: 'US', time: '10:00 EST' },
+			{ region: 'AU', time: '02:00 AEDT' },
+		]);
 	});
 });
 
