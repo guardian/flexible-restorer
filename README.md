@@ -20,9 +20,12 @@ $ npm run build
 
 ### Get credentials
 
-- Get [Composer credentials from Janus](https://janus.gutools.co.uk/credentials?permissionId=composer-dev)
+- Get AWS credentials using the **Restorer developer policy** in [Janus](https://janus.gutools.co.uk/credentials).
 - Make sure you have `restore_content` permission on [CODE environment](https://permissions.code.dev-gutools.co.uk/admin)
 - Log in to [CODE Workflow](https://workflow.code.dev-gutools.co.uk/dashboard)
+
+Do not make credentials from the broader **Developer** account available to AI
+agents. For agent-driven testing, use the mocked stack with `mise run dev:local`.
 
 ## Start the app
 
@@ -30,7 +33,8 @@ The client is built with [Vite](https://vite.dev). You can run the app two ways:
 
 ### With a built bundle (no hot reloading)
 
-With Composer AWS credentials available, run from the repository root:
+With AWS credentials from the **Restorer developer policy**, run from the
+repository root:
 
 ```sh
 mise run dev
