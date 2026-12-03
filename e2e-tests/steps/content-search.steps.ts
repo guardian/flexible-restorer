@@ -47,8 +47,8 @@ Given("I am using the splash screen search page", async ({ page, localStack }) =
 // --- Find version history from a valid Composer URL ---------------------------
 
 When("I submit a valid Content API URL in the search form", async ({ page}) => {
-    page.getByLabel("Enter a composer url:");
-    let composerUrlInput = page.getByLabel("Enter a composer url:");
+    page.getByLabel("Composer URL");
+    let composerUrlInput = page.getByLabel("Composer URL");
 
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
@@ -59,7 +59,7 @@ When("I submit a valid Content API URL in the search form", async ({ page}) => {
         "https://composer.code.dev-gutools.co.uk/content/568c4110e4b0c73bdb0e52df",
     );
 
-    const searchButton = page.getByRole("button", { name: "Search" });
+    const searchButton = page.getByRole("button", { name: "Fetch" });
     await expect(searchButton).toBeEnabled();
     await searchButton.click();
 });
@@ -80,8 +80,8 @@ Then(
 // --- Find version history by entering only a content id -----------------------
 
 When("I submit a content id value in the search form", async ({ page }) => {
-    page.getByLabel("Enter a composer url:");
-    let composerUrlInput = page.getByLabel("Enter a composer url:");
+    page.getByLabel("Composer URL");
+    let composerUrlInput = page.getByLabel("Composer URL");
 
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
@@ -92,7 +92,7 @@ When("I submit a content id value in the search form", async ({ page }) => {
         "568c4110e4b0c73bdb0e52df",
     );
 
-    const searchButton = page.getByRole("button", { name: "Search" });
+    const searchButton = page.getByRole("button", { name: "Fetch" });
     await expect(searchButton).toBeEnabled();
     await searchButton.click();
 });
@@ -132,7 +132,7 @@ Then(
 // --- Search cannot be submitted while the query is empty ----------------------
 
 When("the query input is empty", async ({ page }) => {
-    const composerUrlInput = page.getByLabel("Enter a composer url:");
+    const composerUrlInput = page.getByLabel("Composer URL");
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
     });
@@ -140,12 +140,12 @@ When("the query input is empty", async ({ page }) => {
 });
 
 Then("the Search button should be disabled", async ({ page }) => {
-    const searchButton = page.getByRole("button", { name: "Search" });
+    const searchButton = page.getByRole("button", { name: "Fetch" });
     await expect(searchButton).toBeDisabled();
 });
 
 Then("the form should require a query value", async ({ page }) => {
-    const composerUrlInput = page.getByLabel("Enter a composer url:");
+    const composerUrlInput = page.getByLabel("Composer URL");
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
     });
@@ -157,8 +157,8 @@ Then("the form should require a query value", async ({ page }) => {
 // --- Trailing slash produces an empty hash segment ----------------------------
 
 When("I submit a URL that ends with a trailing slash", async ({ page }) => {
-    page.getByLabel("Enter a composer url:");
-    let composerUrlInput = page.getByLabel("Enter a composer url:");
+    page.getByLabel("Composer URL");
+    let composerUrlInput = page.getByLabel("Composer URL");
 
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
@@ -169,29 +169,29 @@ When("I submit a URL that ends with a trailing slash", async ({ page }) => {
         "https://composer.code.dev-gutools.co.uk/content/568c4110e4b0c73bdb0e52df/",
     );
 
-    const searchButton = page.getByRole("button", { name: "Search" });
+    const searchButton = page.getByRole("button", { name: "Fetch" });
     await expect(searchButton).toBeEnabled();
     await searchButton.click();
 });
 
-Then("navigation should be built from the final path segment", async ({ page }) => {
-    const url = page.url();
-    expect(url).toContain("content//version");
-});
-
 Then(
-    "the resulting version history route can contain an empty content id segment",
-    async ({ page }) => {
-        const url = page.url();
-        expect(url).toContain("content//version");
+    "I should stay on the splash screen with an error on the Composer URL input",
+    async ({ page, localStack }) => {
+        // The empty final segment makes the version list request fail with 404.
+        await expect(page.getByText("Failed to load snapshots (404)")).toBeVisible({
+            timeout: timeout,
+        });
+        await expect(page.getByLabel("Composer URL")).toHaveAttribute("aria-invalid", "true");
+        expect(new URL(page.url()).pathname).toBe("/");
+        expect(page.url().startsWith(localStack.baseUrl)).toBe(true);
     },
 );
 
 // --- Error when no snapshots exist --------------------------------------------
 
 When("I submit a content id that has no snapshots", async ({ page }) => {
-   page.getByLabel("Enter a composer url:");
-    let composerUrlInput = page.getByLabel("Enter a composer url:");
+   page.getByLabel("Composer URL");
+    let composerUrlInput = page.getByLabel("Composer URL");
 
     await expect(composerUrlInput).toBeVisible({
         timeout: timeout,
@@ -202,7 +202,7 @@ When("I submit a content id that has no snapshots", async ({ page }) => {
         "https://composer.code.dev-gutools.co.uk/content/missingId",
     );
 
-    const searchButton = page.getByRole("button", { name: "Search" });
+    const searchButton = page.getByRole("button", { name: "Fetch" });
     await expect(searchButton).toBeEnabled();
     await searchButton.click();
 });

@@ -8,6 +8,7 @@
   "include": [
     "public/src/app/components/**/*.stories.tsx",
     "public/src/app/components/svg.d.ts",
+    "public/src/app/components/css.d.ts",
     ".storybook/*.ts",
     ".storybook/*.tsx"
   ],

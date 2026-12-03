@@ -58,7 +58,11 @@ export const mockRawSnapshot: RawSnapshot = latestSnapshot;
 
 export const mockSnapshotContent = parseSnapshotContent(mockRawSnapshot);
 
-export const mockUser: User = {};
+export const mockUser: User = {
+	firstName: 'Jane',
+	lastName: 'Doe',
+	email: 'jane.doe@guardian.co.uk',
+};
 
 export const mockPermissions: NonNullable<User['permissions']> = {
 	restore_content: true,

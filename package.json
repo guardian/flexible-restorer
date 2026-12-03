@@ -29,7 +29,7 @@
     },
     "dependencies": {
         "@emotion/react": "^11.14.0",
-        "@guardian/stand": "^0.0.60",
+        "@guardian/stand": "^2.2.0",
         "@reduxjs/toolkit": "^2.12.0",
         "bootstrap": "^3.4.1",
         "date-fns": "^4.4.0",
