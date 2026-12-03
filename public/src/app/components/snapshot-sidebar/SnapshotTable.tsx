@@ -1,16 +1,22 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import { semanticTypography } from '@guardian/stand';
 import {
 	Table,
 	TableBody,
 	TableColumnHeader,
 	TableHeader,
 } from '@guardian/stand/Table';
+import type { TableTheme } from '@guardian/stand/Table';
 import type { FunctionComponent, ReactNode } from 'react';
 
 const COLUMN_COUNT = 4;
 const columns = {
 	sm: 'max-content minmax(0, 3fr) max-content minmax(0, 2fr)',
+};
+
+const tableTheme: TableTheme = {
+	columnHeader: { typography: semanticTypography.bodySm },
 };
 
 // `clip` (unlike Stand's `hidden`) isn't a scroll container, so the header can stick.
@@ -31,6 +37,7 @@ export const SnapshotTable: FunctionComponent<{ children: ReactNode }> = ({
 		aria-label="Snapshots"
 		columns={columns}
 		headerVisibleFrom="sm"
+		theme={tableTheme}
 		cssOverrides={tableCss}
 	>
 		<TableHeader cssOverrides={headerCss}>

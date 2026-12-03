@@ -23,6 +23,10 @@ const formatCreatedDate = (createdDate: Date): FormattedCreatedDate => ({
 /** e.g. "Sat 3 October 2026". */
 const formatLongDate = (date: Date): string => format(date, 'EEE d MMMM yyyy');
 
+/** e.g. "14:30, 03 Oct 2026". */
+const formatSnapshotDateTime = (date: Date): string =>
+	format(date, 'HH:mm, dd MMM yyyy');
+
 /** Heading for a group of same-day snapshots: "Today", "Yesterday" or e.g. "03 Oct 2026". */
 const formatGroupDate = (date: Date, now: Date = new Date()): string => {
 	if (isSameDay(date, now)) {
@@ -55,5 +59,11 @@ const relativeDate = (createdDate: Date, from: Date = new Date()): string => {
 	return distance;
 };
 
-export { formatCreatedDate, formatGroupDate, formatLongDate, relativeDate };
+export {
+	formatCreatedDate,
+	formatGroupDate,
+	formatLongDate,
+	formatSnapshotDateTime,
+	relativeDate,
+};
 export type { FormattedCreatedDate };

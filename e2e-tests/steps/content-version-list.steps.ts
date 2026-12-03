@@ -71,7 +71,7 @@ Then("the sidebar should animate into an active state", async ({ page }) => {
 
 Then("the list should render with snapshot rows", async ({ page }) => {
     // Each rendered snapshot row tells the user who last modified the content.
-    await expect(page.getByText(/Last modified by:/).first()).toBeVisible({ timeout });
+    await expect(page.getByText(/Last modified:/).first()).toBeVisible({ timeout });
 });
 
 // ---------------------------------------------------------------------------
@@ -191,13 +191,12 @@ Then("the selected snapshot content should be requested", async ( { page }) => {
 When("I inspect a snapshot row", async ({ page }) => {
     // Make sure at least one snapshot row has rendered before the Then steps
     // assert on its metadata. Rows always surface the editor line.
-    await expect(page.getByText(/Last modified by:/).first()).toBeVisible({ timeout });
+    await expect(page.getByText(/Last modified:/).first()).toBeVisible({ timeout });
 });
 Then("I should see the formatted snapshot date and time", async ({ page }) => {
-    // formatCreatedDate renders "HH:mm:ss on D<ordinal> Month",
-    // e.g. "03:21:15 on 12th June".
+    // formatSnapshotDateTime renders "HH:mm, dd MMM yyyy", e.g. "03:21, 12 Jun 2026".
     await expect(
-        page.getByText(/\d{2}:\d{2}:\d{2} on \d{1,2}(st|nd|rd|th) \w+/).first(),
+        page.getByText(/^\d{2}:\d{2}, \d{2} \w{3} \d{4}$/).first(),
     ).toBeVisible({ timeout });
 });
 Then("I should see a relative age value", async ({ page }) => {
@@ -205,9 +204,9 @@ Then("I should see a relative age value", async ({ page }) => {
     await expect(page.getByText(/\bago$/).first()).toBeVisible({ timeout });
 });
 Then("I should see who last modified the content", async ({ page }) => {
-    // The editor line reads "Last modified by: {{ getUserEmail() }}" (the
+    // The editor line reads "Last modified: {{ getUserEmail() }}" (the
     // background fixture has no editor, so the name falls back to "-").
-    await expect(page.getByText(/Last modified by:/).first()).toBeVisible({ timeout });
+    await expect(page.getByText(/Last modified:/).first()).toBeVisible({ timeout });
 });
 Then("I should see the snapshot reason text", async ({ page }) => {
     // The background fixture's snapshots use the reason "Scheduled snapshot".
@@ -221,17 +220,17 @@ Given("version history data contains a launch-related snapshot reason", async ({
     await page.goto(`${localStack.baseUrl}/content/6a43d6fe8f08e1753109a384/versions`, {
         waitUntil: "domcontentloaded",
     });
-    await expect(page.getByText("Last modified by: User 2").first()).toBeVisible({
+    await expect(page.getByText("Last modified: User 2").first()).toBeVisible({
         timeout: loadTimeout,
     });
 });
 When("I inspect that snapshot row", async ({ page }) => {
-    await expect(page.getByText("Last modified by: User 2").first()).toBeVisible({ timeout });
+    await expect(page.getByText("Last modified: User 2").first()).toBeVisible({ timeout });
 });
 Then("the row should be highlighted for launch activity", async ({ page }) => {
     // Launch rows gain a 2px border to stand out; ordinary rows have none.
     const borderWidth = await page
-        .getByText("Last modified by: User 2")
+        .getByText("Last modified: User 2")
         .first()
         .evaluate((el) => {
             const row = el.closest('[data-testid="snapshot-list-item"]');
@@ -263,7 +262,7 @@ Given("version history data contains a legally sensitive snapshot", async ({ pag
     ).toBeVisible({ timeout: loadTimeout });
 });
 When("I inspect the status indicators for that row", async ({ page }) => {
-    await expect(page.getByText(/Last modified by:/).first()).toBeVisible({ timeout });
+    await expect(page.getByText(/Last modified:/).first()).toBeVisible({ timeout });
 });
 Then("I should see the legally sensitive marker", async ({ page }) => {
     // The marker is an icon-only div (no text/role/label), so it is located by
@@ -417,7 +416,7 @@ const lastRowTarget = (page: Page) =>
     page
         .locator('[data-testid="snapshot-list-item"]')
         .last()
-        .getByText(/Last modified by:/);
+        .getByText(/Last modified:/);
 
 Given(
     "version history data has more snapshots than fit in the viewport",
