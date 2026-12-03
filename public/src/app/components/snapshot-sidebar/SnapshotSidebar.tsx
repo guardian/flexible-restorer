@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import { baseSpacing } from '@guardian/stand';
 import type { FunctionComponent } from 'react';
 import { useEffect, useState } from 'react';
 import { useSnapshotKeyboardNav } from '../hooks/useSnapshotKeyboardNav';
@@ -16,7 +17,7 @@ const sidebar = (isActive: boolean) =>
 		boxSizing: 'border-box',
 		display: 'flex',
 		flexDirection: 'column',
-		padding: '10px',
+		padding: `${baseSpacing['24Rem']} ${baseSpacing['16Rem']}`,
 		backgroundColor: palette.boxSecondary,
 		borderRight: `1px solid ${palette.grey300}`,
 		overflow: 'auto',

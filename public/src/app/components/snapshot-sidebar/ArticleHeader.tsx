@@ -1,5 +1,8 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import { semanticSpacing } from '@guardian/stand';
+import { Link } from '@guardian/stand/Link';
+import { Typography } from '@guardian/stand/Typography';
 import type { FunctionComponent } from 'react';
 import type { SnapshotIdViewModel } from '../models/snapshotId';
 import { palette } from '../styles/palette';
@@ -7,24 +10,12 @@ import { palette } from '../styles/palette';
 const headerFixed = css({ flexShrink: 0 });
 
 // --- article header ---
-const articleHeadline = css({
-	fontFamily: '"Guardian Egyptian Text"',
-	fontWeight: 'bold',
-	fontSize: '18px',
-	lineHeight: '23px',
-	marginBottom: 0,
-});
+const fieldLabel = css({ margin: `0 0 ${semanticSpacing.stackXs}` });
+const articleHeadline = css({ margin: `0 0 ${semanticSpacing.stackMd}` });
 
-const articleHash = css({
-	marginBottom: '20px',
-	fontFamily: '"Guardian Agate Sans"',
-	fontWeight: 'normal',
-	fontSize: '13px',
-	lineHeight: '18px',
-	a: {
-		textDecoration: 'none',
-		color: palette.link,
-	},
+const composerLink = css({
+	display: 'inline-block',
+	marginBottom: semanticSpacing.stackSm,
 });
 
 // --- list header row ---
@@ -67,18 +58,27 @@ export const ArticleHeader: FunctionComponent<ArticleHeaderProps> = ({
 	activeSnapshot,
 }) => (
 	<div css={headerFixed}>
-		<h1 css={articleHeadline}>{activeSnapshot.headline}</h1>
-		<h6 css={articleHash}>
-			(
-			<a
-				href={activeSnapshot.composerUrl}
-				target="_blank"
-				rel="noreferrer"
-			>
-				{activeSnapshot.contentId}
-			</a>
-			)
-		</h6>
+		<Typography element="h2" variant="headingMd" cssOverrides={fieldLabel}>
+			Headline
+		</Typography>
+		<Typography
+			element="h1"
+			variant="titleMd"
+			cssOverrides={articleHeadline}
+		>
+			{activeSnapshot.headline}
+		</Typography>
+		<Typography element="h2" variant="headingMd" cssOverrides={fieldLabel}>
+			Composer URL
+		</Typography>
+		<Link
+			href={activeSnapshot.composerUrl}
+			target="_blank"
+			rel="noreferrer"
+			cssOverrides={composerLink}
+		>
+			{activeSnapshot.contentId}
+		</Link>
 		<div css={listHeader}>
 			<span css={listHeaderDecal} title="Content revision number">
 				No.
