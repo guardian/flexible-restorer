@@ -17,7 +17,7 @@ const columns = {
 const tableCss = css({ overflow: 'clip' });
 const headerCss = css({ position: 'sticky', top: 0, zIndex: 3 });
 
-/** Props for a cell that spans the whole row (banners, delta rows). */
+/** Props for a cell that spans the whole row (banners, date rows). */
 export const spanAllColumns = {
 	colSpan: COLUMN_COUNT,
 	gridColumn: { sm: '1 / -1' },

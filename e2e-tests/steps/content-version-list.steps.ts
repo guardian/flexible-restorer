@@ -329,12 +329,12 @@ Then("I should see Embargoed until with a date when embargo settings exist", asy
 Given("version history data has multiple snapshots", async () => {
     // The fixture used in the Background has 2 snapshots, so no additional setup is required.
 });
-When("I view the delta row between two snapshots", async ({ page }) => {});
-Then("I should see a relative time difference value between adjacent snapshot dates", async ({ page }) => {
-    // The first two fixture snapshots share a timestamp, so the gap to the next
-    // snapshot renders as "a few seconds". Scoped to the delta row so we don't
-    // match a relative-age ("… ago") line.
-    await expect(page.getByTestId("snapshot-delta").first()).toHaveText("a few seconds", { timeout });
+When("I view the date row above a group of snapshots", async ({ page }) => {});
+Then("I should see the date the snapshots in that group were taken", async ({ page }) => {
+    // Both Background fixture snapshots were taken on 12 June 2026, so they share one date row.
+    const dateRows = page.getByTestId("snapshot-date-group");
+    await expect(dateRows.first()).toHaveText("12 Jun 2026", { timeout });
+    await expect(dateRows).toHaveCount(1);
 });
 
 

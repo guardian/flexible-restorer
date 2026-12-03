@@ -106,12 +106,10 @@ Feature: Review snapshot list and metadata in version history
 	# Evidence: public/src/app/templates/restore-list.html#L108-L113 (status--right getPublishedState)
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L97-L121 (getPublishedState)
 
-	Scenario: Delta rows show time difference between consecutive snapshots
+	Scenario: Snapshots are grouped by day under a date row
 		Given version history data has multiple snapshots
-		When I view the delta row between two snapshots
-		Then I should see a relative time difference value between adjacent snapshot dates
-	# Evidence: public/src/app/templates/restore-list.html#L118-L125 (delta-row relative date)
-	# Evidence: public/src/app/models/SnapshotIdModel.js#L123-L125 (getRelativeDate)
+		When I view the date row above a group of snapshots
+		Then I should see the date the snapshots in that group were taken
 
 	Scenario: A snapshot list taller than the viewport scrolls and off-screen rows require scrolling
 		Given version history data has more snapshots than fit in the viewport
