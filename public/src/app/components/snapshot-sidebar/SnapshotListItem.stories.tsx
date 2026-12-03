@@ -4,6 +4,7 @@ import preview from '#.storybook/preview';
 import type { SnapshotIdViewModel } from '../models/snapshotId';
 import { formatLongDate } from '../utils/dateFormat';
 import { SnapshotListItem } from './SnapshotListItem';
+import { SnapshotTable } from './SnapshotTable';
 
 // A snapshot with every optional status off, so each variant shows one field in isolation.
 const plain: SnapshotIdViewModel = {
@@ -18,6 +19,7 @@ const plain: SnapshotIdViewModel = {
 const meta = preview.meta({
 	component: SnapshotListItem,
 	args: {
+		id: 'snapshot',
 		snapshot: mockSnapshots[0]!,
 		fallbackRevision: 1,
 		isActive: false,
@@ -25,9 +27,9 @@ const meta = preview.meta({
 	},
 	decorators: [
 		(Story) => (
-			<ol style={{ listStyle: 'none', paddingLeft: 0 }}>
+			<SnapshotTable>
 				<Story />
-			</ol>
+			</SnapshotTable>
 		),
 	],
 });

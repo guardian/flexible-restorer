@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import { TableCell, TableRow } from '@guardian/stand/Table';
 import type { FunctionComponent } from 'react';
 import type { SnapshotIdViewModel } from '../models/snapshotId';
 import { icons } from '../styles/icons';
@@ -9,115 +10,40 @@ import { formatCreatedDate, relativeDate } from '../utils/dateFormat';
 const item = (isActive: boolean, isLaunch = false) =>
 	css({
 		position: 'relative',
-		overflow: isActive ? 'visible' : 'hidden',
-		minHeight: '60px',
-		display: 'flex',
-		flexDirection: 'row',
-		background: isActive ? palette.boxTertiary : palette.boxPrimary,
+		alignItems: 'stretch',
+		cursor: 'pointer',
 		// Launch snapshots gain a 2px border to stand out.
 		border: isLaunch ? `2px solid ${palette.grey500}` : undefined,
-		transition: 'background-color .2s ease-in-out',
-		// Hover overlay (only when not active). Content sits at z-index 2 above it.
-		'&::before': {
-			content: '" "',
-			display: isActive ? 'none' : 'inline-block',
-			position: 'absolute',
-			top: 0,
-			left: 0,
-			width: '100%',
-			height: '100%',
-			background: palette.grey500,
-			opacity: 0,
-			transition: 'transform .2s ease-in-out, opacity .2s ease-in',
-			zIndex: 1,
-		},
-		'&:hover': isActive
-			? undefined
-			: {
-					color: 'white',
-					'&::before': { opacity: 1 },
-				},
+		...(isActive && {
+			boxShadow: `inset 5px 0 0 ${palette.active}`,
+			'&, &[data-hovered]': { backgroundColor: palette.boxTertiary },
+		}),
 	});
 
-const itemIndex = (isActive: boolean) =>
-	css({
-		boxSizing: 'border-box',
-		flexBasis: '46px',
-		maxWidth: '46px',
-		padding: '5px',
-		paddingTop: '10px',
-		textAlign: 'center',
-		fontFamily: '"Guardian Agate Sans"',
-		fontWeight: 'normal',
-		fontSize: '13px',
-		marginBottom: 0,
-		position: 'relative',
-		zIndex: 2,
-		borderRight: `2px solid ${palette.grey400}`,
-		'&::before': isActive
-			? {
-					content: '" "',
-					display: 'inline-block',
-					position: 'absolute',
-					top: 0,
-					left: '-5px',
-					width: '5px',
-					height: '100%',
-					backgroundColor: palette.active,
-				}
-			: undefined,
-	});
+const itemIndex = css({
+	textAlign: 'center',
+	borderRight: `1px solid ${palette.grey400}`,
+});
 
 const itemContent = css({
-	padding: '10px 15px',
-	flexBasis: '165px',
-	fontWeight: 500,
-	zIndex: 2,
 	borderRight: `1px solid ${palette.grey400}`,
-	cursor: 'pointer',
-	h6: { margin: 0 },
 });
 
-// Individual date and reason rows inside the item content.
-const itemActualDate = css({
-	fontFamily: '"Guardian Agate Sans"',
-	fontWeight: 'bold',
-	fontSize: '16px',
-	margin: 0,
-});
+// Individual date and reason lines; reset the browser's h6 font and margins.
+const itemLine = css({ margin: 0, font: 'inherit' });
 
-const itemRelativeDate = css({
-	fontFamily: '"Guardian Agate Sans"',
-	fontWeight: 'normal',
-	fontSize: '13px',
-	margin: 0,
-});
-
-const itemReason = css({
-	fontFamily: '"Guardian Agate Sans"',
-	fontWeight: 'normal',
-	fontSize: '13px',
-	margin: 0,
-});
+const itemActualDate = css({ fontWeight: 'bold' });
 
 // Launch reasons are rendered bold and larger.
 const highlightLaunch = css({ fontWeight: 'bold', fontSize: '15px' });
 
-const itemInformation = css({
-	display: 'flex',
-	justifyContent: 'flex-end',
-	flexGrow: 3,
-});
-
 const itemStatus = (isLaunch = false) =>
 	css({
-		flexGrow: 3,
+		display: 'flex',
+		alignItems: 'flex-start',
 		fontSize: 'small',
-		fontFamily: '"Guardian Agate Sans"',
-		zIndex: 2,
-		cursor: 'pointer',
 		// Launch snapshots show a faded rocket in the top-right of the row,
-		// positioned against the relatively-positioned item.
+		// positioned against the relatively-positioned row.
 		'&::after': isLaunch
 			? {
 					content: '"\uD83D\uDE80"',
@@ -132,17 +58,10 @@ const itemStatus = (isLaunch = false) =>
 			: undefined,
 	});
 
-const statusLeft = css({
-	float: 'left',
-	height: '3.1em',
-	padding: '10px 5px',
-});
+const statusLeft = css({ paddingRight: '5px' });
 
 const statusRight = css({
-	float: 'right',
-	width: '45%',
-	height: '3.1em',
-	padding: '10px 5px',
+	paddingLeft: '5px',
 	borderLeft: `1px solid ${palette.grey400}`,
 });
 
@@ -177,6 +96,8 @@ const commentsText = css({
 });
 
 export type SnapshotListItemProps = {
+	/** Unique table row id. */
+	id: string;
 	snapshot: SnapshotIdViewModel;
 	/** Fallback revision number: total list length minus the item's index. */
 	fallbackRevision: number;
@@ -189,6 +110,7 @@ export type SnapshotListItemProps = {
  * and status (legally sensitive / comments / published state).
  */
 export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
+	id,
 	snapshot,
 	fallbackRevision,
 	isActive,
@@ -199,68 +121,63 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 	const createdDate = formatCreatedDate(snapshot.createdDate);
 
 	return (
-		<li
+		<TableRow
+			id={id}
 			data-testid="snapshot-list-item"
 			data-active={isActive}
 			data-launch={snapshot.becauseOfLaunch}
-			css={item(isActive, snapshot.becauseOfLaunch)}
+			onAction={onSelect}
+			cssOverrides={item(isActive, snapshot.becauseOfLaunch)}
 		>
-			<div css={itemIndex(isActive)}>
+			<TableCell cssOverrides={itemIndex}>
 				{snapshot.revisionId ?? fallbackRevision}
-			</div>
+			</TableCell>
 
-			<div css={itemContent} onClick={onSelect}>
-				<h6 css={itemActualDate}>
+			<TableCell cssOverrides={itemContent}>
+				<h6 css={[itemLine, itemActualDate]}>
 					{createdDate.prefix}
 					<sup>{createdDate.ordinal}</sup> {createdDate.month}
 				</h6>
-				<h6 css={itemRelativeDate}>
-					{relativeDate(snapshot.createdDate)} ago
-				</h6>
-				<h6 css={itemReason}>Last modified by: {snapshot.userEmail}</h6>
+				<h6 css={itemLine}>{relativeDate(snapshot.createdDate)} ago</h6>
+				<h6 css={itemLine}>Last modified by: {snapshot.userEmail}</h6>
 				<h6
 					css={[
-						itemReason,
+						itemLine,
 						snapshot.becauseOfLaunch && highlightLaunch,
 					]}
 				>
 					{snapshot.snapshotReason}
 				</h6>
-			</div>
+			</TableCell>
 
-			<div css={itemInformation}>
-				<div
-					css={itemStatus(snapshot.becauseOfLaunch)}
-					onClick={onSelect}
-				>
-					<div css={statusLeft}>
-						{snapshot.legallySensitive && (
-							<div
-								data-testid="legally-sensitive"
-								css={legallySensitive}
-							/>
-						)}
+			<TableCell cssOverrides={itemStatus(snapshot.becauseOfLaunch)}>
+				<div css={statusLeft}>
+					{snapshot.legallySensitive && (
+						<div
+							data-testid="legally-sensitive"
+							css={legallySensitive}
+						/>
+					)}
 
-						{comments.on && (
-							<div css={commentsOn}>
-								<div css={commentsImage(true)} />
-								<div css={commentsText}>on</div>
-							</div>
-						)}
+					{comments.on && (
+						<div css={commentsOn}>
+							<div css={commentsImage(true)} />
+							<div css={commentsText}>on</div>
+						</div>
+					)}
 
-						{showCommentsOff && (
-							<div css={commentsOff}>
-								<div css={commentsImage(false)} />
-								<div css={commentsText}>off</div>
-							</div>
-						)}
-					</div>
-
-					{snapshot.publishedState && (
-						<div css={statusRight}>{snapshot.publishedState}</div>
+					{showCommentsOff && (
+						<div css={commentsOff}>
+							<div css={commentsImage(false)} />
+							<div css={commentsText}>off</div>
+						</div>
 					)}
 				</div>
-			</div>
-		</li>
+
+				{snapshot.publishedState && (
+					<div css={statusRight}>{snapshot.publishedState}</div>
+				)}
+			</TableCell>
+		</TableRow>
 	);
 };

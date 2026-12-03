@@ -234,7 +234,7 @@ Then("the row should be highlighted for launch activity", async ({ page }) => {
         .getByText("Last modified by: User 2")
         .first()
         .evaluate((el) => {
-            const row = el.closest("li");
+            const row = el.closest('[data-testid="snapshot-list-item"]');
             return row ? getComputedStyle(row).borderTopWidth : null;
         });
     expect(borderWidth).toBe("2px");
