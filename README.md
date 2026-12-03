@@ -108,7 +108,7 @@ The terminal prints the log directory. To also stream detailed logs, set
 `E2E_DEBUG=1`, for example:
 
 ```sh
-E2E_DEBUG=1 npm run dev:local
+E2E_DEBUG=1 mise run dev:local
 ```
 
 ## Run local stack only - no AWS credentials and all services mocked locally
@@ -116,7 +116,7 @@ E2E_DEBUG=1 npm run dev:local
 To run the stack without tests, start Docker with BuildKit support and run:
 
 ```
-npm run dev:local
+mise run dev:local
 ```
 
 This starts LocalStack and Restorer using the same bootstrap code as the e2e suite and

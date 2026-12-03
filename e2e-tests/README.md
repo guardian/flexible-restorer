@@ -24,11 +24,10 @@ Docker daemon; no AWS credentials are required.
 | `mise run dev:local:prod` | Start the local stack with a production build. |
 | `mise run help` | List the package scripts. |
 
-CI calls the same package scripts directly, for example
-`npm --prefix e2e-tests run test:ci`. Existing root npm aliases such as
-`npm test`, `npm run test:ui`, and `npm run dev:local` still work after installing
-the e2e package. `npm --prefix e2e-tests run test:unit` runs the stack helper
-tests and typecheck without a browser or Docker.
+Use mise from the repository root, or call the e2e package scripts directly,
+as CI does with `npm --prefix e2e-tests run test:ci`.
+`npm --prefix e2e-tests run test:unit` runs the stack helper tests and typecheck
+without a browser or Docker.
 
 | Environment variable | Effect |
 | --- | --- |

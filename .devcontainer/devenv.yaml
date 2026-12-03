@@ -21,7 +21,7 @@ modules:
   # Optional: Ports to forward
 forwardPorts:
   - 9000 # same port on host and container
-  - 9323 # Playwright UI server (npm run test:ui)
+  - 9323 # Playwright UI server (mise run test:ui)
 #   - "8000:9000"  # hostPort:containerPort
 
 # Optional: Mount directories from host to container
@@ -42,7 +42,7 @@ forwardPorts:
 # the mise module's built-in node support, which would automatically add the shims to PATH.
 #
 # Pre-build the e2e/dev Docker images so their layer cache is already warm when
-# the user later runs `run-dev-local` (npm run dev:local); the run then reuses
+# the user later runs `mise run dev:local`; the run then reuses
 # these layers instead of building from scratch. Also install Playwright's
 # Chromium browser and its system libraries so the e2e suite can launch a
 # (headless) browser inside the devcontainer.

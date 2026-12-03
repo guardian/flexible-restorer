@@ -11,17 +11,10 @@
         "storybook": "storybook dev -p 6006 --host 0.0.0.0",
         "storybook:typecheck": "tsc -p tsconfig.storybook.json",
         "storybook:build": "npm run storybook:typecheck && storybook build",
-        "dev:local": "npm --prefix e2e-tests run dev:local --",
-        "dev:local:prod": "npm --prefix e2e-tests run dev:local:prod --",
         "test:unit": "vitest run",
         "test:watch": "vitest",
         "lint": "eslint public/src/app --no-error-on-unmatched-pattern",
         "lint:fix": "eslint public/src/app --fix --no-error-on-unmatched-pattern",
-        "bddgen": "npm --prefix e2e-tests run bddgen --",
-        "e2e:prebuild": "npm --prefix e2e-tests run prebuild --",
-        "test": "npm --prefix e2e-tests test --",
-        "test:ci": "npm --prefix e2e-tests run test:ci --",
-        "test:ui": "npm --prefix e2e-tests run test:ui --",
         "chromatic": "chromatic --exit-zero-on-changes --build-script-name storybook:build"
     },
     "dependencies": {

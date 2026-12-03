@@ -52,7 +52,7 @@ module.exports = defineConfig({
             },
         ],
         // Enable the Cucumber HTML report only when REPORT is set, e.g.
-        // `REPORT=1 npm run test`.
+        // `REPORT=1 mise run test`.
         ...(process.env.REPORT
             ? [
                 cucumberReporter("html", {
