@@ -67,12 +67,11 @@ Feature: Review snapshot list and metadata in version history
 	# Evidence: public/src/app/templates/restore-list.html#L67-L77 (date, relative age, user, reason)
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L31-L34 & #L123-L136 (getCreatedDateHtml/getRelativeDate/getUserEmail)
 
-	Scenario: Launch-related snapshots are highlighted in row and reason styling
+	Scenario: Launch-related snapshots show a rocket icon
 		Given version history data contains a launch-related snapshot reason
 		When I inspect that snapshot row
-		Then the row should be highlighted for launch activity
-		And the reason text should be highlighted for launch activity
-	# Evidence: public/src/app/templates/restore-list.html#L58-L76 (highlight-row & highlight-reason for launches)
+		Then the row should show the rocket icon for launch activity
+	# Evidence: public/src/app/templates/restore-list.html#L58-L76 (highlight-row for launches)
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L76-L79 (isBecauseOfLaunch)
 
 	Scenario: Legally sensitive snapshots show the legally sensitive indicator

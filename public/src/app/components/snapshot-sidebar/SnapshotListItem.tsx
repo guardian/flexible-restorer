@@ -1,6 +1,7 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
 import { semanticColors, semanticSpacing } from '@guardian/stand';
+import { Badge } from '@guardian/stand/Badge';
 import { TableCell, TableRow } from '@guardian/stand/Table';
 import { Tooltip } from '@guardian/stand/Tooltip';
 import { Typography } from '@guardian/stand/Typography';
@@ -14,13 +15,11 @@ import {
 	relativeDate,
 } from '../utils/dateFormat';
 
-const item = (isActive: boolean, isLaunch = false) =>
+const item = (isActive: boolean) =>
 	css({
 		position: 'relative',
 		alignItems: 'stretch',
 		cursor: 'pointer',
-		// Launch snapshots gain a 2px border to stand out.
-		border: isLaunch ? `2px solid ${palette.grey500}` : undefined,
 		...(isActive && {
 			boxShadow: `inset 5px 0 0 ${palette.active}`,
 			'&, &[data-hovered]': { backgroundColor: palette.boxTertiary },
@@ -63,8 +62,8 @@ const worldTimeTooltipTheme = {
 };
 const worldTimeTextTheme = { color: semanticColors.text.strongerInverse };
 
-// Launch reasons are rendered bold and larger.
-const highlightLaunch = css({ fontWeight: 'bold', fontSize: '15px' });
+// Keep the badge at its content width inside the column's flex layout.
+const reasonBadge = css({ alignSelf: 'flex-start' });
 
 const itemStates = css({ fontSize: 'small' });
 
@@ -148,7 +147,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 			data-active={isActive}
 			data-launch={snapshot.becauseOfLaunch}
 			onAction={onSelect}
-			cssOverrides={item(isActive, snapshot.becauseOfLaunch)}
+			cssOverrides={item(isActive)}
 		>
 			<TableCell cssOverrides={[itemIndex, columnDivider]}>
 				{snapshot.revisionId ?? fallbackRevision}
@@ -186,14 +185,16 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 				>
 					Last modified: {snapshot.userEmail}
 				</Typography>
-				<h6
-					css={[
-						itemLine,
-						snapshot.becauseOfLaunch && highlightLaunch,
-					]}
-				>
-					{snapshot.snapshotReason}
-				</h6>
+				{snapshot.snapshotReason && (
+					<Badge
+						color="grey"
+						weight="light"
+						size="xs"
+						cssOverrides={reasonBadge}
+					>
+						{snapshot.snapshotReason}
+					</Badge>
+				)}
 			</TableCell>
 
 			<TableCell cssOverrides={[itemStates, columnDivider]}>
