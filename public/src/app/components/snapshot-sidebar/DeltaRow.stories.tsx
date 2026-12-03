@@ -1,14 +1,15 @@
 import preview from '#.storybook/preview';
 import { DeltaRow } from './DeltaRow';
+import { SnapshotTable } from './SnapshotTable';
 
 const meta = preview.meta({
 	component: DeltaRow,
-	args: { label: '1 day' },
+	args: { id: 'delta', label: '1 day' },
 	decorators: [
 		(Story) => (
-			<ol style={{ listStyle: 'none', paddingLeft: 0 }}>
+			<SnapshotTable>
 				<Story />
-			</ol>
+			</SnapshotTable>
 		),
 	],
 });

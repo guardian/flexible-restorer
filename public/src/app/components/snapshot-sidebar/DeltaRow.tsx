@@ -1,8 +1,10 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
 import { baseTypography } from '@guardian/stand';
+import { TableCell, TableRow } from '@guardian/stand/Table';
 import type { FunctionComponent } from 'react';
 import { palette } from '../styles/palette';
+import { spanAllColumns } from './SnapshotTable';
 
 const textStyle = {
 	fontFamily: baseTypography.family.openSans,
@@ -11,10 +13,15 @@ const textStyle = {
 
 // --- delta row ---
 const deltaRow = css({
+	'&, &[data-hovered]': { backgroundColor: palette.boxSecondary },
+});
+
+const deltaCell = css({
 	display: 'flex',
 	flexDirection: 'row-reverse',
 	alignItems: 'center',
-	padding: '5px 0 2px 0',
+	paddingTop: '5px',
+	paddingBottom: '2px',
 	opacity: 0.3,
 });
 
@@ -34,6 +41,8 @@ const deltaContent = css({
 });
 
 export type DeltaRowProps = {
+	/** Unique table row id. */
+	id: string;
 	/** Humanised time between a snapshot and the next (older) one. */
 	label: string;
 };
@@ -41,11 +50,13 @@ export type DeltaRowProps = {
 /**
  * The faint "time between snapshots" row shown after each item.
  */
-export const DeltaRow: FunctionComponent<DeltaRowProps> = ({ label }) => (
-	<li css={deltaRow}>
-		<span css={[deltaContent, textStyle]} data-testid="snapshot-delta">
-			{label}
-		</span>
-		<span css={deltaIcon} aria-hidden="true" />
-	</li>
+export const DeltaRow: FunctionComponent<DeltaRowProps> = ({ id, label }) => (
+	<TableRow id={id} cssOverrides={deltaRow}>
+		<TableCell {...spanAllColumns} cssOverrides={deltaCell}>
+			<span css={[deltaContent, textStyle]} data-testid="snapshot-delta">
+				{label}
+			</span>
+			<span css={deltaIcon} aria-hidden="true" />
+		</TableCell>
+	</TableRow>
 );
