@@ -1,6 +1,14 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
-import { baseColors } from '@guardian/stand';
+import {
+	baseColors,
+	baseSizing,
+	baseSpacing,
+	componentForm,
+	componentTextInput,
+	semanticSizing,
+	semanticSpacing,
+} from '@guardian/stand';
 import { Button } from '@guardian/stand/Button';
 import type { ButtonTheme } from '@guardian/stand/Button';
 import { Grid, Item } from '@guardian/stand/Grid';
@@ -27,39 +35,44 @@ const gridTheme: GridTheme = {
 const gridCss = css({ marginLeft: '192px' });
 
 // Padding is on top of the Grid's 16px row gap below.
-const headingCss = css({ margin: 0, padding: '23px 0 32px' });
+const headingCss = css({
+	margin: 0,
+	padding: `23px 0 ${semanticSpacing.stackLg}`,
+});
 
 // Skip the TextInput's label, description, gaps and input margin (Stand form
 // tokens), plus its 1px border, so the button lines up with the input even
 // when an error is shown below it.
 const buttonWrapperCss = css({
 	flexShrink: 0,
-	marginTop: 'calc(1rem * 1.15 + 0.875rem * 1.3 + 3 * 0.25rem + 1px)',
+	marginTop: `calc(${baseSizing.size16Rem} * 1.15 + ${baseSizing.size14Rem} * 1.3 + 2 * ${componentForm.input.shared.container.gap} + ${componentTextInput.shared.marginTop} + ${semanticSizing.border.default})`,
 });
 
 const searchRowCss = css({
 	display: 'flex',
 	alignItems: 'flex-start',
-	gap: '12px',
+	gap: baseSpacing['12Px'],
 });
 
 const inputWrapperCss = css({ flex: 1, minWidth: 0 });
 
 const { teal } = baseColors;
+const border = (color: string): string =>
+	`${semanticSizing.border.default} solid ${color}`;
 
 // Hover/active step down the teal scale, mirroring the default primary blue.
 const buttonTheme: ButtonTheme = {
 	primary: {
 		shared: {
 			backgroundColor: teal[200],
-			border: `0.0625rem solid ${teal[200]}`,
+			border: border(teal[200]),
 			hover: {
 				backgroundColor: teal[100],
-				border: `0.0625rem solid ${teal[100]}`,
+				border: border(teal[100]),
 			},
 			active: {
 				backgroundColor: teal[50],
-				border: `0.0625rem solid ${teal[50]}`,
+				border: border(teal[50]),
 			},
 		},
 	},
