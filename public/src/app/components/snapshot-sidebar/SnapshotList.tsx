@@ -1,12 +1,13 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
 import { TableCell, TableRow } from '@guardian/stand/Table';
+import { isSameDay } from 'date-fns';
 import type { FunctionComponent } from 'react';
 import { Fragment } from 'react';
 import type { SnapshotIdViewModel } from '../models/snapshotId';
-import { deltaFrom } from '../models/snapshotId';
 import { palette } from '../styles/palette';
-import { DeltaRow } from './DeltaRow';
+import { formatGroupDate } from '../utils/dateFormat';
+import { DateGroupRow } from './DateGroupRow';
 import { SnapshotListItem } from './SnapshotListItem';
 import { SnapshotTable, spanAllColumns } from './SnapshotTable';
 
@@ -28,8 +29,8 @@ export type SnapshotListProps = {
 };
 
 /**
- * The ordered snapshot list: an optional "from composer-secondary" banner, the
- * item row and the delta row, per snapshot.
+ * The ordered snapshot list, grouped by day under a date row, with an optional
+ * "from composer-secondary" banner before each item.
  */
 export const SnapshotList: FunctionComponent<SnapshotListProps> = ({
 	snapshots,
@@ -39,6 +40,16 @@ export const SnapshotList: FunctionComponent<SnapshotListProps> = ({
 	<SnapshotTable>
 		{snapshots.map((snapshot, index) => (
 			<Fragment key={`${snapshot.systemId}-${snapshot.timestamp}`}>
+				{(index === 0 ||
+					!isSameDay(
+						snapshot.createdDate,
+						snapshots[index - 1]!.createdDate,
+					)) && (
+					<DateGroupRow
+						id={`snapshot-${index}-date`}
+						label={formatGroupDate(snapshot.createdDate)}
+					/>
+				)}
 				{snapshot.isSecondary && (
 					<TableRow
 						id={`snapshot-${index}-banner`}
@@ -58,10 +69,6 @@ export const SnapshotList: FunctionComponent<SnapshotListProps> = ({
 					fallbackRevision={snapshots.length - index}
 					isActive={index === activeIndex}
 					onSelect={() => onSelect(index)}
-				/>
-				<DeltaRow
-					id={`snapshot-${index}-delta`}
-					label={deltaFrom(snapshot, snapshots[index + 1])}
 				/>
 			</Fragment>
 		))}

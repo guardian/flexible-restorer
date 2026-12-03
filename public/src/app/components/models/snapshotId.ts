@@ -1,4 +1,4 @@
-import { formatLongDate, relativeDate } from '../utils/dateFormat';
+import { formatLongDate } from '../utils/dateFormat';
 
 // Raw shape of a single entry returned by `GET /api/1/versionList/:contentId`
 // (see app/controllers/Versions.scala). Only the fields the sidebar reads are
@@ -150,11 +150,5 @@ const parseSnapshotList = (raw: RawSnapshotId[]): SnapshotIdViewModel[] =>
 		.map(toViewModel)
 		.sort((a, b) => (a.createdDate < b.createdDate ? 1 : -1));
 
-/** Humanised gap between a snapshot and the next (older) one — powers the delta rows. */
-const deltaFrom = (
-	snapshot: SnapshotIdViewModel,
-	next: SnapshotIdViewModel | undefined,
-): string => relativeDate(snapshot.createdDate, next?.createdDate);
-
-export { parseSnapshotList, deltaFrom };
+export { parseSnapshotList };
 export type { RawSnapshotId, SnapshotIdViewModel, CommentsState };

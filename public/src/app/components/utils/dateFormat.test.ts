@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatCreatedDate, formatLongDate, relativeDate } from './dateFormat';
+import {
+	formatCreatedDate,
+	formatGroupDate,
+	formatLongDate,
+	relativeDate,
+} from './dateFormat';
 
 // Build dates from local-time components (no UTC offset) so the assertions are
 // stable regardless of the timezone the tests run in — the helpers format in
@@ -32,6 +37,27 @@ describe('formatCreatedDate', () => {
 describe('formatLongDate', () => {
 	it('formats as "EEE d MMMM yyyy"', () => {
 		expect(formatLongDate(at(2026, 9, 3))).toBe('Sat 3 October 2026');
+	});
+});
+
+describe('formatGroupDate', () => {
+	const now = at(2026, 9, 3, 9, 0, 0);
+
+	it('returns "Today" for any time on the same calendar day', () => {
+		expect(formatGroupDate(at(2026, 9, 3, 0, 0, 0), now)).toBe('Today');
+		expect(formatGroupDate(at(2026, 9, 3, 23, 59, 59), now)).toBe('Today');
+	});
+
+	it('returns "Yesterday" for the previous calendar day', () => {
+		expect(formatGroupDate(at(2026, 9, 2, 23, 59, 59), now)).toBe(
+			'Yesterday',
+		);
+		expect(formatGroupDate(at(2026, 9, 2, 0, 0, 0), now)).toBe('Yesterday');
+	});
+
+	it('formats older dates as "dd MMM yyyy"', () => {
+		expect(formatGroupDate(at(2026, 9, 1), now)).toBe('01 Oct 2026');
+		expect(formatGroupDate(at(2025, 11, 25), now)).toBe('25 Dec 2025');
 	});
 });
 

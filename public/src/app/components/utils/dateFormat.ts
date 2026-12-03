@@ -1,4 +1,4 @@
-import { format, formatDistanceStrict } from 'date-fns';
+import { format, formatDistanceStrict, isSameDay, subDays } from 'date-fns';
 
 type FormattedCreatedDate = {
 	/** e.g. "14:30:45 on 3" */
@@ -23,6 +23,17 @@ const formatCreatedDate = (createdDate: Date): FormattedCreatedDate => ({
 /** e.g. "Sat 3 October 2026". */
 const formatLongDate = (date: Date): string => format(date, 'EEE d MMMM yyyy');
 
+/** Heading for a group of same-day snapshots: "Today", "Yesterday" or e.g. "03 Oct 2026". */
+const formatGroupDate = (date: Date, now: Date = new Date()): string => {
+	if (isSameDay(date, now)) {
+		return 'Today';
+	}
+	if (isSameDay(date, subDays(now, 1))) {
+		return 'Yesterday';
+	}
+	return format(date, 'dd MMM yyyy');
+};
+
 /**
  * Humanised distance between `createdDate` and `from` (defaults to now), without
  * the "ago"/"in" suffix (the caller appends it). A few singular/small cases are
@@ -44,5 +55,5 @@ const relativeDate = (createdDate: Date, from: Date = new Date()): string => {
 	return distance;
 };
 
-export { formatCreatedDate, formatLongDate, relativeDate };
+export { formatCreatedDate, formatGroupDate, formatLongDate, relativeDate };
 export type { FormattedCreatedDate };
