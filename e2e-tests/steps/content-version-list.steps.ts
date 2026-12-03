@@ -171,7 +171,7 @@ Then("I should see the fallback revision number based on list position", async (
 });
 
 When("I click a snapshot row in the list", async ( { page }) => {
-    await page.getByRole('heading', { name: 'Scheduled snapshot' }).nth(1).click();
+    await page.getByText('Scheduled snapshot', { exact: true }).nth(1).click();
 });
 Then("that row should become the active row", async ({ page }) => {
     const activeRow = page.locator('[data-testid="snapshot-list-item"][data-active="true"]');
@@ -227,27 +227,18 @@ Given("version history data contains a launch-related snapshot reason", async ({
 When("I inspect that snapshot row", async ({ page }) => {
     await expect(page.getByText("Last modified: User 2").first()).toBeVisible({ timeout });
 });
-Then("the row should be highlighted for launch activity", async ({ page }) => {
-    // Launch rows gain a 2px border to stand out; ordinary rows have none.
-    const borderWidth = await page
+Then("the row should show the rocket icon for launch activity", async ({ page }) => {
+    // The rocket is CSS `::after` content on a cell, so it isn't in the DOM text.
+    const hasRocket = await page
         .getByText("Last modified: User 2")
         .first()
         .evaluate((el) => {
             const row = el.closest('[data-testid="snapshot-list-item"]');
-            return row ? getComputedStyle(row).borderTopWidth : null;
+            return Array.from(row?.querySelectorAll("*") ?? []).some((node) =>
+                getComputedStyle(node, "::after").content.includes("\u{1F680}"),
+            );
         });
-    expect(borderWidth).toBe("2px");
-});
-Then("the reason text should be highlighted for launch activity", async ({ page }) => {
-    // The launch reason ("Published") is rendered bold and larger (15px) than a
-    // regular reason (normal weight, 13px).
-    const isHighlighted = await page.getByText("Published").evaluateAll((els) =>
-        els.some((el) => {
-            const style = getComputedStyle(el);
-            return Number(style.fontWeight) >= 700 && style.fontSize === "15px";
-        }),
-    );
-    expect(isHighlighted).toBe(true);
+    expect(hasRocket).toBe(true);
 });
 
 Given("version history data contains a legally sensitive snapshot", async ({ page, localStack }) => {
