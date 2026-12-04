@@ -6,7 +6,10 @@ import type { FunctionComponent } from 'react';
 import { AppHeader } from '../AppHeader';
 import { ContentViewer } from '../content-viewer/ContentViewer';
 import { RestoreModal } from '../restore-modal/RestoreModal';
-import { SnapshotSidebar } from '../snapshot-sidebar/SnapshotSidebar';
+import {
+	sidebarWidth,
+	SnapshotSidebar,
+} from '../snapshot-sidebar/SnapshotSidebar';
 import { useGetSnapshotListQuery } from '../store/restorerApi';
 
 const layoutCss = css({ height: '100%', minHeight: 0 });
@@ -15,11 +18,8 @@ const withSidebarLayoutCss = css({
 	[from.sm]: {
 		gridTemplateAreas:
 			"'alertbanner alertbanner' 'topbar topbar' 'sidebar main'",
-		gridTemplateColumns: 'minmax(240px, 33.333%) minmax(0, 1fr)',
+		gridTemplateColumns: `${sidebarWidth} minmax(0, 1fr)`,
 		gridTemplateRows: 'min-content min-content 1fr',
-	},
-	'@media (max-width: 700px)': {
-		gridTemplateColumns: 'minmax(180px, 40%) minmax(0, 1fr)',
 	},
 });
 // Inner panels scroll, so the main area must not grow past the viewport.

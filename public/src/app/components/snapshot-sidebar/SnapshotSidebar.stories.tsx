@@ -9,7 +9,7 @@ const meta = preview.meta({
 	parameters: { layout: 'fullscreen' },
 	decorators: [
 		(Story) => (
-			<div style={{ height: '100vh', width: '400px' }}>
+			<div style={{ height: '100vh' }}>
 				<Story />
 			</div>
 		),

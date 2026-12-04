@@ -72,6 +72,7 @@ const itemStates = css({
 	alignItems: 'flex-start',
 	gap: semanticSpacing.stackXxs,
 	fontSize: 'small',
+	padding: `${baseSpacing['12Px']} ${baseSpacing['8Px']}`,
 });
 
 const stateBadge = css({ gap: baseSpacing['4Rem'], whiteSpace: 'nowrap' });
