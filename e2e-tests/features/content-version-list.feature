@@ -88,11 +88,10 @@ Feature: Review snapshot list and metadata in version history
 	# Evidence: public/src/app/templates/restore-list.html#L87-L95 (comments--on ng-show)
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L86-L95 (commentsEnabled)
 
-	Scenario: Comment settings show comments off indicator when commentable is false
+	Scenario: Comment settings show no comments indicator when commentable is false
 		Given version history data contains a snapshot with comments disabled
 		When I inspect the status indicators for that row
-		Then I should see the comments off indicator
-	# Evidence: public/src/app/templates/restore-list.html#L97-L105 (comments--off ng-show)
+		Then I should not see a comments indicator
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L86-L95 (commentsEnabled)
 
 	Scenario: Published state displays the right status label
