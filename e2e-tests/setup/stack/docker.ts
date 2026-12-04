@@ -1,12 +1,12 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
+import type { StackDiagnostics } from "@guardian/end-to-end-testing";
 import {
     GenericContainer,
     getContainerRuntimeClient,
     getReaper,
     LABEL_TESTCONTAINERS_SESSION_ID,
 } from "testcontainers";
-import type { StackDiagnostics } from "./diagnostics";
 import { settleAll } from "./lifecycle";
 
 export const LOCALSTACK_IMAGE = "localstack/localstack:4";
@@ -20,7 +20,7 @@ export async function runCommand(
         stepName: string;
     },
 ): Promise<void> {
-    await diagnostics.step(stepName, () => new Promise<void>((resolve, reject) => {
+    await diagnostics.recordStep(stepName, () => new Promise<void>((resolve, reject) => {
         const child = spawn(executable, args, {
             cwd,
             stdio: ["ignore", "pipe", "pipe"],

@@ -1,14 +1,15 @@
 import path from "node:path";
-import { createStackDiagnostics } from "../setup/stack/diagnostics";
+import { createStackDiagnostics } from "@guardian/end-to-end-testing";
+import { E2E_LOG_ROOT } from "../setup/constants";
 import { buildStackImages, LOCALSTACK_IMAGE, runCommand } from "../setup/stack/docker";
 import { settleAll } from "../setup/stack/lifecycle";
 
 async function main(): Promise<void> {
     const projectRoot = path.resolve(__dirname, "../..");
-    const diagnostics = createStackDiagnostics(projectRoot);
+    const diagnostics = createStackDiagnostics(E2E_LOG_ROOT);
 
     try {
-        await diagnostics.step("prebuild", () => settleAll([
+        await diagnostics.recordStep("prebuild", () => settleAll([
             () => buildStackImages(projectRoot, { diagnostics, prebuild: true }),
             () => runCommand("docker", ["pull", LOCALSTACK_IMAGE], {
                 cwd: projectRoot,

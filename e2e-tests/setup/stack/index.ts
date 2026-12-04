@@ -1,8 +1,9 @@
+import { createStackDiagnostics, formatDuration, type StackDiagnostics } from "@guardian/end-to-end-testing";
 import { Network } from "testcontainers";
+import { E2E_LOG_ROOT } from "../constants";
 import { generatePanDomainKeys } from "../pan-domain-keys";
 import { clearSharedStackInfo, writeSharedStackInfo } from "../shared-stack";
 import { localStackContainer, mockApiContainer, nginxContainer, restorerContainer, MOCK_API_PORT } from "./containers";
-import { createStackDiagnostics, formatDuration, type StackDiagnostics } from "./diagnostics";
 import { buildStackImages } from "./docker";
 import { settleAll, createStackResources, type StackResources } from "./lifecycle";
 import { seedS3 } from "./seed-s3";
@@ -27,8 +28,8 @@ export async function startLocalStack(
     options: { hostPort?: number; mountLogs?: boolean; mode?: "dev" | "prod"; diagnostics?: StackDiagnostics; signal?: AbortSignal } = {},
 ): Promise<LocalStack> {
     const { hostPort, mountLogs = false, mode = "dev" } = options;
-    const diagnostics = options.diagnostics ?? createStackDiagnostics(projectRoot);
-    const resources = createStackResources(diagnostics);
+    const diagnostics = options.diagnostics ?? createStackDiagnostics(E2E_LOG_ROOT);
+    const resources = createStackResources({ step: diagnostics.recordStep });
 
     // In the Docker-in-Docker dev container the daemon runs inside this
     // container, so published ports are reachable on localhost. Testcontainers
@@ -37,9 +38,10 @@ export async function startLocalStack(
     // caller/CI has set it explicitly.
     process.env.TESTCONTAINERS_HOST_OVERRIDE ??= "localhost";
 
-    return diagnostics.step("startup", async () => {
+    return diagnostics.recordStep("startup", async () => {
         options.signal?.throwIfAborted();
         const panDomainKeys = generatePanDomainKeys();
+        diagnostics.addSecrets([panDomainKeys.privateKeyPem]);
         const network = await resources.startNetwork(() => new Network().start());
         const context = { network, diagnostics };
         const [images] = await settleAll([
@@ -47,7 +49,7 @@ export async function startLocalStack(
             async () => {
                 const s3Container = await resources.startContainer("localstack", () =>
                     localStackContainer(projectRoot, context).start());
-                await diagnostics.step("seed:s3", () => seedS3(s3Container, projectRoot, panDomainKeys));
+                await diagnostics.recordStep("seed:s3", () => seedS3(s3Container, projectRoot, panDomainKeys));
             },
         ]);
 
@@ -64,7 +66,7 @@ export async function startLocalStack(
             nginxContainer(images.nginx, { ...context, hostPort }).start());
 
         const baseUrl = `http://${proxy.getHost()}:${proxy.getMappedPort(80)}`;
-        await diagnostics.step("check:cookie", async () => {
+        await diagnostics.recordStep("check:cookie", async () => {
             const response = await fetch(`${baseUrl}/cookie`, {
                 redirect: "manual",
                 signal: AbortSignal.timeout(10_000),
@@ -75,7 +77,7 @@ export async function startLocalStack(
             }
         });
         options.signal?.throwIfAborted();
-        await diagnostics.step("publish:stack", async () => writeSharedStackInfo(projectRoot, {
+        await diagnostics.recordStep("publish:stack", async () => writeSharedStackInfo(projectRoot, {
             baseUrl,
             panDomainPrivateKey: panDomainKeys.privateKeyPem,
             mockApiUrl,
@@ -117,7 +119,7 @@ async function cleanupLocalStack(
         failures++;
         throw error;
     } finally {
-        await diagnostics.step("remove:metadata", async () => {
+        await diagnostics.recordStep("remove:metadata", async () => {
             clearSharedStackInfo(projectRoot, diagnostics.runId);
         }).catch(() => { failures++; });
 

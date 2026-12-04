@@ -1,7 +1,7 @@
+import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { ApplicationContainer } from "@guardian/end-to-end-testing";
+import { ApplicationContainer, type StackDiagnostics } from "@guardian/end-to-end-testing";
 import { GenericContainer, Wait, type StartedNetwork } from "testcontainers";
-import type { StackDiagnostics } from "./diagnostics";
 import { LOCALSTACK_IMAGE } from "./docker";
 
 const LOCALSTACK_PORT = 4566;
@@ -55,8 +55,10 @@ export function restorerContainer(
     { network, diagnostics, mountLogs, mode }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod" },
 ) {
     return new ApplicationContainer({
-        name: "restorer",
-        exposedPorts: [9000, 5173],
+        image: "ghcr.io/guardian/end-to-end-testing/application:sha-69217896554ab5dfef37c78f4a52128d72197777",
+        name: `restorer-${randomUUID()}`,
+        network,
+        exposedPorts: [{ port: 9000 }, { port: 5173 }],
         healthCheckPort: 9000,
         healthCheckPath: "/management/healthcheck",
         projectHostPath: projectRoot,
@@ -73,7 +75,6 @@ export function restorerContainer(
         ivyCacheDir: process.env.DEVENV_IVY_CACHE_MOUNT_DIR,
         npmCacheDir: process.env.E2E_NPM_CACACHE_DIR,
     })
-        .withNetwork(network)
         .withNetworkAliases("restorer")
         .withCommand([
             "bash",
