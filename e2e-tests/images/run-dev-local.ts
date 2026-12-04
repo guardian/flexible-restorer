@@ -5,7 +5,7 @@ import { once } from "node:events";
 const { startLocalStack, stopLocalStack } = require("../setup/stackContainers") as typeof import("../setup/stackContainers");
 
 async function main() {
-    const projectRoot = process.cwd();
+    const projectRoot = path.resolve(__dirname, "../..");
     const mode = process.env.APP_MODE === "prod" ? "prod" : "dev";
     let stack: Awaited<ReturnType<typeof startLocalStack>> | undefined;
 

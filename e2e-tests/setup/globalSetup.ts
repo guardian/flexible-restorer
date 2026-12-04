@@ -12,11 +12,11 @@ import { createStackDiagnostics } from "./stackDiagnostics";
  * of each booting its own in parallel.
  *
  * Behaviour:
- *   - If a stack started via `npm run dev:local` is already running, reuse it
+ *   - If a stack started via `mise run dev:local` is already running, reuse it
  *     and leave its lifecycle to that process (we do not stop it in teardown).
  *   - Otherwise, only start a stack here when `START_LOCAL_INFRA` is set (as
- *     `npm run test:ci` does). Without it, skip the run so `npm run test` does
- *     nothing when no local stack is available instead of booting one. A stack
+ *     `mise run test` does). Without it, skip the run when no local stack is
+ *     available rather than booting one. A stack
  *     started here is stopped by the returned teardown callback. Its details
  *     are written to the shared metadata file the worker fixture reads.
  */
@@ -36,9 +36,9 @@ export default async function globalSetup() {
     if (!shouldStartInfra) {
         diagnostics.log(
             "[globalSetup] No local stack is running and START_LOCAL_INFRA is not set — skipping the test run.\n" +
-            "  Start a stack with `npm run dev:local` first, or run `npm run test:ci` to boot one automatically.",
+            "  From the repository root, start a stack with `mise run dev:local` first, or run `mise run test` to boot one automatically.",
         );
-        // Exit cleanly so `npm run test` succeeds without running any tests
+        // Exit cleanly without running any tests
         // (and without global teardown trying to stop a stack we never owned).
         process.exit(0);
     }

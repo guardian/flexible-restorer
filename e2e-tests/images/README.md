@@ -1,7 +1,7 @@
 # Local dev / e2e container stack
 
 These images make up the containerised Restorer stack used by the e2e suite and
-by `npm run dev:local`. They are orchestrated by
+by `mise run dev:local`. They are orchestrated by
 [`../setup/stackContainers.ts`](../setup/stackContainers.ts) via Testcontainers.
 
 The main app uses `ApplicationContainer` from `@guardian/end-to-end-testing`.
@@ -66,4 +66,4 @@ flowchart TB
 | [`generate-pan-domain-cookie.ts`](./generate-pan-domain-cookie.ts) | Build-time cookie generator reusing the project's cookie helper. |
 | [`entrypoint.dev.sh`](./entrypoint.dev.sh) | Installs the toolchain and dependencies, then runs Vite + `sbt run`. |
 | [`entrypoint.prod.sh`](./entrypoint.prod.sh) | Installs the toolchain and dependencies, then builds and runs Restorer in Play Prod mode. |
-| [`run-dev-local.ts`](./run-dev-local.ts) | `npm run dev:local` — starts the stack and keeps it running. |
+| [`run-dev-local.ts`](./run-dev-local.ts) | Starts the stack and keeps it running via `mise run dev:local`. |

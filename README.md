@@ -20,9 +20,12 @@ $ npm run build
 
 ### Get credentials
 
-- Get [Composer credentials from Janus](https://janus.gutools.co.uk/credentials?permissionId=composer-dev)
+- Get AWS credentials using the **Restorer developer policy** in [Janus](https://janus.gutools.co.uk/credentials).
 - Make sure you have `restore_content` permission on [CODE environment](https://permissions.code.dev-gutools.co.uk/admin)
 - Log in to [CODE Workflow](https://workflow.code.dev-gutools.co.uk/dashboard)
+
+Do not make credentials from the broader **Developer** account available to AI
+agents. For agent-driven testing, use the mocked stack with `mise run dev:local`.
 
 ## Start the app
 
@@ -30,14 +33,17 @@ The client is built with [Vite](https://vite.dev). You can run the app two ways:
 
 ### With a built bundle (no hot reloading)
 
-```
-$ npm run build
-$ sbt
-[restorer] $ run
+With AWS credentials from the **Restorer developer policy**, run from the
+repository root:
+
+```sh
+mise run dev
 ```
 
-Play serves the bundle from `public/dist` via the Vite manifest. Re-run
-`npm run build` (or `npm run build:watch`) after client changes.
+This runs `npm run build` followed by `sbt run`. Play serves the bundle from
+`public/dist` via the Vite manifest. Re-run `npm run build` (or use
+`npm run build:watch`) after client changes. For the mocked stack without AWS
+credentials, use `mise run dev:local` instead.
 
 ### With hot module reloading (standalone)
 
@@ -73,21 +79,11 @@ flowchart LR
 The app will then be accessible locally at: <https://restorer.local.dev-gutools.co.uk/>
 
 
-## Run end-to-end tests headlessly
+## Run end-to-end tests
 
-Use:
-
-```
-npm run test
-
-```
-
-Testing interactively
-
-run `npm run test:ui` in your `devcontainer` terminal
-Open a browser on your host machine and point it at localhost:9323 to open the Playwright UI
-
-Playwright discovers and runs the specs under `e2e-tests/steps`.
+From the repository root, run `mise run test` to start or reuse the
+local stack and run the suite. See the [e2e README](e2e-tests/README.md) for
+installation, Playwright UI mode, and the other commands.
 
 ### E2E reports
 
@@ -116,7 +112,7 @@ The terminal prints the log directory. To also stream detailed logs, set
 `E2E_DEBUG=1`, for example:
 
 ```sh
-E2E_DEBUG=1 npm run dev:local
+E2E_DEBUG=1 mise run dev:local
 ```
 
 ## Run local stack only - no AWS credentials and all services mocked locally
@@ -124,7 +120,7 @@ E2E_DEBUG=1 npm run dev:local
 To run the stack without tests, start Docker with BuildKit support and run:
 
 ```
-npm run dev:local
+mise run dev:local
 ```
 
 This starts LocalStack and Restorer using the same bootstrap code as the e2e suite and

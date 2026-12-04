@@ -3,8 +3,8 @@ import path from "path";
 import { randomUUID } from "node:crypto";
 
 /**
- * Helpers for sharing a long-running local stack (started via `npm run
- * dev:local`) with the e2e tests.
+ * Helpers for sharing a long-running local stack (started via
+ * `mise run dev:local`) with the e2e tests.
  *
  * When `dev:local` boots, it writes the running stack's connection details to
  * a gitignored metadata file. The e2e fixture can then reuse that stack instead
@@ -78,7 +78,7 @@ export function readSharedStackInfo(
  * status (including 401/403 from auth) counts as reachable — we only care that
  * the stack is up and accepting connections.
  *
- * Retries a few times because a stack started with `npm run dev:local` runs Play
+ * Retries a few times because a stack started with `mise run dev:local` runs Play
  * in dev mode (`sbt run`), which recompiles on the next request after a source
  * change. That first post-change request can take longer than a single attempt's
  * timeout, so a bare check would spuriously report the stack as down.
