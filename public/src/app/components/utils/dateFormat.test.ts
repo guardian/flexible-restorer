@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatCreatedDate, formatLongDate, relativeDate } from './dateFormat';
+import {
+	formatCreatedDate,
+	formatGroupDate,
+	formatSnapshotDateTime,
+	formatUntilDate,
+	formatWorldTimes,
+	relativeDate,
+} from './dateFormat';
 
 // Build dates from local-time components (no UTC offset) so the assertions are
 // stable regardless of the timezone the tests run in — the helpers format in
@@ -29,9 +36,61 @@ describe('formatCreatedDate', () => {
 	});
 });
 
-describe('formatLongDate', () => {
-	it('formats as "EEE d MMMM yyyy"', () => {
-		expect(formatLongDate(at(2026, 9, 3))).toBe('Sat 3 October 2026');
+describe('formatUntilDate', () => {
+	it('formats as "Until d MMM yyyy"', () => {
+		expect(formatUntilDate(at(2026, 9, 3))).toBe('Until 3 Oct 2026');
+	});
+});
+
+describe('formatSnapshotDateTime', () => {
+	it('formats as "HH:mm, dd MMM yyyy" with a 24-hour clock', () => {
+		expect(formatSnapshotDateTime(at(2026, 9, 3, 14, 30, 45))).toBe(
+			'14:30, 03 Oct 2026',
+		);
+		expect(formatSnapshotDateTime(at(2026, 0, 1, 9, 5, 7))).toBe(
+			'09:05, 01 Jan 2026',
+		);
+	});
+});
+
+describe('formatWorldTimes', () => {
+	it('shows summer time zones in June', () => {
+		expect(formatWorldTimes(new Date('2026-06-12T03:21:15Z'))).toEqual([
+			{ region: 'UK', time: '04:21 BST' },
+			{ region: 'EU', time: '05:21 CEST' },
+			{ region: 'US', time: '23:21 EDT' },
+			{ region: 'AU', time: '13:21 AEST' },
+		]);
+	});
+
+	it('follows daylight saving changes in December', () => {
+		expect(formatWorldTimes(new Date('2026-12-03T15:00:00Z'))).toEqual([
+			{ region: 'UK', time: '15:00 GMT' },
+			{ region: 'EU', time: '16:00 CET' },
+			{ region: 'US', time: '10:00 EST' },
+			{ region: 'AU', time: '02:00 AEDT' },
+		]);
+	});
+});
+
+describe('formatGroupDate', () => {
+	const now = at(2026, 9, 3, 9, 0, 0);
+
+	it('returns "Today" for any time on the same calendar day', () => {
+		expect(formatGroupDate(at(2026, 9, 3, 0, 0, 0), now)).toBe('Today');
+		expect(formatGroupDate(at(2026, 9, 3, 23, 59, 59), now)).toBe('Today');
+	});
+
+	it('returns "Yesterday" for the previous calendar day', () => {
+		expect(formatGroupDate(at(2026, 9, 2, 23, 59, 59), now)).toBe(
+			'Yesterday',
+		);
+		expect(formatGroupDate(at(2026, 9, 2, 0, 0, 0), now)).toBe('Yesterday');
+	});
+
+	it('formats older dates as "dd MMM yyyy"', () => {
+		expect(formatGroupDate(at(2026, 9, 1), now)).toBe('01 Oct 2026');
+		expect(formatGroupDate(at(2025, 11, 25), now)).toBe('25 Dec 2025');
 	});
 });
 

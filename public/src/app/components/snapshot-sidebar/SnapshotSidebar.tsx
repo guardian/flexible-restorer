@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import { baseSpacing, semanticSizing } from '@guardian/stand';
 import type { FunctionComponent } from 'react';
 import { useEffect, useState } from 'react';
 import { useSnapshotKeyboardNav } from '../hooks/useSnapshotKeyboardNav';
@@ -11,12 +12,15 @@ import { ArticleHeader } from './ArticleHeader';
 import { SnapshotList } from './SnapshotList';
 
 // --- sidebar shell ---
+export const sidebarWidth = `calc(2 * ${semanticSizing.sidebar.lgPx})`; // 560px
+
 const sidebar = (isActive: boolean) =>
 	css({
 		boxSizing: 'border-box',
+		width: sidebarWidth,
 		display: 'flex',
 		flexDirection: 'column',
-		padding: '10px',
+		padding: `${baseSpacing['24Rem']} ${baseSpacing['16Rem']}`,
 		backgroundColor: palette.boxSecondary,
 		borderRight: `1px solid ${palette.grey300}`,
 		overflow: 'auto',

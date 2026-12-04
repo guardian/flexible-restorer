@@ -52,7 +52,7 @@ Then(
     "I should see the list column labels for revision number, snapshot timing, and status",
     async ({ page }) => {
         await expect(page.getByText("No.", { exact: true })).toBeVisible({ timeout });
-        await expect(page.getByText("Snapped at & last modified", { exact: true })).toBeVisible({
+        await expect(page.getByText("Snapped and last modified", { exact: true })).toBeVisible({
             timeout,
         });
         await expect(page.getByText("Status", { exact: true })).toBeVisible({ timeout });
@@ -71,7 +71,7 @@ Then("the sidebar should animate into an active state", async ({ page }) => {
 
 Then("the list should render with snapshot rows", async ({ page }) => {
     // Each rendered snapshot row tells the user who last modified the content.
-    await expect(page.getByText(/Last modified by:/).first()).toBeVisible({ timeout });
+    await expect(page.getByText(/Last modified:/).first()).toBeVisible({ timeout });
 });
 
 // ---------------------------------------------------------------------------
@@ -101,7 +101,7 @@ Then("I should see loading bars", async ({ page }) => {
 
 Then("I should not yet see the snapshot list content area", async ({ page }) => {
     // The list column headers only appear once loading completes.
-    await expect(page.getByText("Snapped at & last modified", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Snapped and last modified", { exact: true })).toHaveCount(0);
 });
 
 Given(
@@ -114,7 +114,7 @@ Given(
         await page.goto(`${localStack.baseUrl}/content/${SECONDARY_CONTENT_ID}/versions`, {
             waitUntil: "domcontentloaded",
         });
-        await expect(page.getByText("Snapped at & last modified", { exact: true })).toBeVisible({
+        await expect(page.getByText("Snapped and last modified", { exact: true })).toBeVisible({
             timeout: loadTimeout,
         });
     },
@@ -141,7 +141,7 @@ Given("version history data contains a snapshot without an explicit revision id"
         await page.goto(`${localStack.baseUrl}/content/${MISSING_REVISION_CONTENT_ID}/versions`, {
             waitUntil: "domcontentloaded",
         });
-        await expect(page.getByText("Snapped at & last modified", { exact: true })).toBeVisible({
+        await expect(page.getByText("Snapped and last modified", { exact: true })).toBeVisible({
             timeout: loadTimeout,
         });
     },
@@ -171,7 +171,7 @@ Then("I should see the fallback revision number based on list position", async (
 });
 
 When("I click a snapshot row in the list", async ( { page }) => {
-    await page.getByRole('heading', { name: 'Scheduled snapshot' }).nth(1).click();
+    await page.getByText('Scheduled snapshot', { exact: true }).nth(1).click();
 });
 Then("that row should become the active row", async ({ page }) => {
     const activeRow = page.locator('[data-testid="snapshot-list-item"][data-active="true"]');
@@ -191,13 +191,12 @@ Then("the selected snapshot content should be requested", async ( { page }) => {
 When("I inspect a snapshot row", async ({ page }) => {
     // Make sure at least one snapshot row has rendered before the Then steps
     // assert on its metadata. Rows always surface the editor line.
-    await expect(page.getByText(/Last modified by:/).first()).toBeVisible({ timeout });
+    await expect(page.getByText(/Last modified:/).first()).toBeVisible({ timeout });
 });
 Then("I should see the formatted snapshot date and time", async ({ page }) => {
-    // formatCreatedDate renders "HH:mm:ss on D<ordinal> Month",
-    // e.g. "03:21:15 on 12th June".
+    // formatSnapshotDateTime renders "HH:mm, dd MMM yyyy", e.g. "03:21, 12 Jun 2026".
     await expect(
-        page.getByText(/\d{2}:\d{2}:\d{2} on \d{1,2}(st|nd|rd|th) \w+/).first(),
+        page.getByText(/^\d{2}:\d{2}, \d{2} \w{3} \d{4}$/).first(),
     ).toBeVisible({ timeout });
 });
 Then("I should see a relative age value", async ({ page }) => {
@@ -205,9 +204,9 @@ Then("I should see a relative age value", async ({ page }) => {
     await expect(page.getByText(/\bago$/).first()).toBeVisible({ timeout });
 });
 Then("I should see who last modified the content", async ({ page }) => {
-    // The editor line reads "Last modified by: {{ getUserEmail() }}" (the
+    // The editor line reads "Last modified: {{ getUserEmail() }}" (the
     // background fixture has no editor, so the name falls back to "-").
-    await expect(page.getByText(/Last modified by:/).first()).toBeVisible({ timeout });
+    await expect(page.getByText(/Last modified:/).first()).toBeVisible({ timeout });
 });
 Then("I should see the snapshot reason text", async ({ page }) => {
     // The background fixture's snapshots use the reason "Scheduled snapshot".
@@ -221,34 +220,19 @@ Given("version history data contains a launch-related snapshot reason", async ({
     await page.goto(`${localStack.baseUrl}/content/6a43d6fe8f08e1753109a384/versions`, {
         waitUntil: "domcontentloaded",
     });
-    await expect(page.getByText("Last modified by: User 2").first()).toBeVisible({
+    await expect(page.getByText("Last modified: User 2").first()).toBeVisible({
         timeout: loadTimeout,
     });
 });
 When("I inspect that snapshot row", async ({ page }) => {
-    await expect(page.getByText("Last modified by: User 2").first()).toBeVisible({ timeout });
+    await expect(page.getByText("Last modified: User 2").first()).toBeVisible({ timeout });
 });
-Then("the row should be highlighted for launch activity", async ({ page }) => {
-    // Launch rows gain a 2px border to stand out; ordinary rows have none.
-    const borderWidth = await page
-        .getByText("Last modified by: User 2")
-        .first()
-        .evaluate((el) => {
-            const row = el.closest("li");
-            return row ? getComputedStyle(row).borderTopWidth : null;
-        });
-    expect(borderWidth).toBe("2px");
-});
-Then("the reason text should be highlighted for launch activity", async ({ page }) => {
-    // The launch reason ("Published") is rendered bold and larger (15px) than a
-    // regular reason (normal weight, 13px).
-    const isHighlighted = await page.getByText("Published").evaluateAll((els) =>
-        els.some((el) => {
-            const style = getComputedStyle(el);
-            return Number(style.fontWeight) >= 700 && style.fontSize === "15px";
-        }),
-    );
-    expect(isHighlighted).toBe(true);
+Then("the row should show the launched badge for launch activity", async ({ page }) => {
+    const row = page
+        .locator('[data-testid="snapshot-list-item"]')
+        .filter({ hasText: "Last modified: User 2" })
+        .first();
+    await expect(row.getByText("Launched", { exact: true })).toBeVisible({ timeout });
 });
 
 Given("version history data contains a legally sensitive snapshot", async ({ page, localStack }) => {
@@ -263,16 +247,10 @@ Given("version history data contains a legally sensitive snapshot", async ({ pag
     ).toBeVisible({ timeout: loadTimeout });
 });
 When("I inspect the status indicators for that row", async ({ page }) => {
-    await expect(page.getByText(/Last modified by:/).first()).toBeVisible({ timeout });
+    await expect(page.getByText(/Last modified:/).first()).toBeVisible({ timeout });
 });
 Then("I should see the legally sensitive marker", async ({ page }) => {
-    // The marker is an icon-only div (no text/role/label), so it is located by
-    // its test id. Verify it is shown and renders the legal-check icon.
-    const marker = page.locator('[data-testid="legally-sensitive"]').first();
-    await expect(marker).toBeVisible({ timeout });
-    // The icon is a Vite-inlined SVG data URI; confirm an icon is rendered.
-    const backgroundImage = await marker.evaluate((el) => getComputedStyle(el).backgroundImage);
-    expect(backgroundImage).toContain("svg+xml");
+    await expect(page.getByText("Legally sensitive", { exact: true }).first()).toBeVisible({ timeout });
 });
 
 Given("version history data contains a snapshot with comments enabled", async ({ page, localStack }) => {
@@ -286,7 +264,7 @@ Given("version history data contains a snapshot with comments enabled", async ({
     });
 });
 Then("I should see the comments on indicator", async ({ page }) => {
-    await expect(page.getByText("on", { exact: true }).first()).toBeVisible({ timeout });
+    await expect(page.getByText("Comments on", { exact: true }).first()).toBeVisible({ timeout });
 });
 
 Given("version history data contains a snapshot with comments disabled", async ({ page, localStack }) => {
@@ -299,8 +277,9 @@ Given("version history data contains a snapshot with comments disabled", async (
         timeout: loadTimeout,
     });
 });
-Then("I should see the comments off indicator", async ({ page }) => {
-    await expect(page.getByText("off", { exact: true }).first()).toBeVisible({ timeout });
+Then("I should not see a comments indicator", async ({ page }) => {
+    await expect(page.locator('[data-testid="snapshot-list-item"]').first()).toBeVisible({ timeout });
+    await expect(page.getByText("Comments on", { exact: true })).toHaveCount(0);
 });
 
 Given("version history data contains published state variations", async ( {page , localStack  }) => {
@@ -319,22 +298,24 @@ Then("I should see Taken down for unpublished snapshots with prior publish detai
 });
 Then("I should see Scheduled with a date when a scheduled launch date exists", async ({ page, localStack }) => {
         await page.goto(localStack.baseUrl + '/content/58e4eab7e4b01ca21818a13e/versions' , { waitUntil: "domcontentloaded" });
-    await expect(page.getByText('Scheduled Mon 5 April').first()).toBeVisible({ timeout });
+    await expect(page.getByText("Scheduled", { exact: true }).first()).toBeVisible({ timeout });
+    await expect(page.getByText('Until 5 Apr').first()).toBeVisible({ timeout });
 });
 Then("I should see Embargoed until with a date when embargo settings exist", async ({ page, localStack }) => {
     await page.goto(localStack.baseUrl + '/content/55901e70e4b0c9bda8d8ab20/versions' , { waitUntil: "domcontentloaded" });
-    await expect(page.getByText('Embargoed until Mon 29 June').first()).toBeVisible({ timeout });
+    await expect(page.getByText("Embargoed", { exact: true }).first()).toBeVisible({ timeout });
+    await expect(page.getByText('Until 29 Jun').first()).toBeVisible({ timeout });
 });
 
 Given("version history data has multiple snapshots", async () => {
     // The fixture used in the Background has 2 snapshots, so no additional setup is required.
 });
-When("I view the delta row between two snapshots", async ({ page }) => {});
-Then("I should see a relative time difference value between adjacent snapshot dates", async ({ page }) => {
-    // The first two fixture snapshots share a timestamp, so the gap to the next
-    // snapshot renders as "a few seconds". Scoped to the delta row so we don't
-    // match a relative-age ("… ago") line.
-    await expect(page.getByTestId("snapshot-delta").first()).toHaveText("a few seconds", { timeout });
+When("I view the date row above a group of snapshots", async ({ page }) => {});
+Then("I should see the date the snapshots in that group were taken", async ({ page }) => {
+    // Both Background fixture snapshots were taken on 12 June 2026, so they share one date row.
+    const dateRows = page.getByTestId("snapshot-date-group");
+    await expect(dateRows.first()).toHaveText("12 Jun 2026", { timeout });
+    await expect(dateRows).toHaveCount(1);
 });
 
 
@@ -417,7 +398,7 @@ const lastRowTarget = (page: Page) =>
     page
         .locator('[data-testid="snapshot-list-item"]')
         .last()
-        .getByText(/Last modified by:/);
+        .getByText(/Last modified:/);
 
 Given(
     "version history data has more snapshots than fit in the viewport",

@@ -1,11 +1,10 @@
-import { formatLongDate, relativeDate } from '../utils/dateFormat';
-
 // Raw shape of a single entry returned by `GET /api/1/versionList/:contentId`
 // (see app/controllers/Versions.scala). Only the fields the sidebar reads are
 // modelled; the identifier, timestamp and system fields are required.
 type RawUser = {
 	firstName?: string;
 	lastName?: string;
+	email?: string;
 };
 
 type RawContentChangeDetails = {
@@ -52,6 +51,19 @@ type CommentsState = {
 	on: boolean;
 };
 
+/** Publication flags; more than one can apply to a snapshot. */
+type PublicationState = {
+	published: boolean;
+	takenDown: boolean;
+	scheduledLaunchDate: Date | undefined;
+	embargoedUntil: Date | undefined;
+};
+
+type LastModifiedBy = {
+	name: string;
+	email: string | undefined;
+};
+
 /**
  * View model with pre-derived fields so sidebar components stay presentational.
  */
@@ -68,8 +80,8 @@ type SnapshotIdViewModel = {
 	becauseOfLaunch: boolean;
 	legallySensitive: boolean;
 	comments: CommentsState;
-	publishedState: string;
-	userEmail: string;
+	publication: PublicationState;
+	lastModifiedBy: LastModifiedBy | undefined;
 };
 
 const isBecauseOfLaunch = (reason: string | undefined): boolean => {
@@ -77,38 +89,35 @@ const isBecauseOfLaunch = (reason: string | undefined): boolean => {
 	return value === 'Published' || value.toLowerCase().includes('launch');
 };
 
-const derivePublishedState = (summary: RawSummary | undefined): string => {
+const derivePublication = (
+	summary: RawSummary | undefined,
+): PublicationState => {
 	const settings = summary?.preview?.settings;
 	const scheduledLaunchDate = summary?.scheduledLaunchDate;
-	const published = summary?.published;
-	const publishedDetails = summary?.contentChangeDetails?.published;
+	const published = summary?.published === true;
+	const embargoedUntil = settings?.embargoedUntil;
 
-	if (scheduledLaunchDate) {
-		return `Scheduled  ${formatLongDate(new Date(scheduledLaunchDate))}`;
-	}
-
-	if (settings?.embargoedUntil) {
-		return `Embargoed until ${formatLongDate(new Date(settings.embargoedUntil))}`;
-	}
-
-	if (published) {
-		return 'Published';
-	}
-
-	if (publishedDetails) {
-		return 'Taken down';
-	}
-
-	return '';
+	return {
+		published,
+		takenDown: !published && !!summary?.contentChangeDetails?.published,
+		scheduledLaunchDate: scheduledLaunchDate
+			? new Date(scheduledLaunchDate)
+			: undefined,
+		embargoedUntil: embargoedUntil ? new Date(embargoedUntil) : undefined,
+	};
 };
 
-/** Returns a display name, despite the function's name. */
-const deriveUserEmail = (summary: RawSummary | undefined): string => {
+const deriveLastModifiedBy = (
+	summary: RawSummary | undefined,
+): LastModifiedBy | undefined => {
 	const user = summary?.contentChangeDetails?.lastModified?.user;
-	if (user) {
-		return `${user.firstName} ${user.lastName}`;
+	if (!user) {
+		return undefined;
 	}
-	return '-';
+	return {
+		name: [user.firstName, user.lastName].filter(Boolean).join(' '),
+		email: user.email,
+	};
 };
 
 /**
@@ -137,8 +146,8 @@ const toViewModel = (raw: RawSnapshotId): SnapshotIdViewModel => {
 			defined: commentable,
 			on: commentable === 'true',
 		},
-		publishedState: derivePublishedState(summary),
-		userEmail: deriveUserEmail(summary),
+		publication: derivePublication(summary),
+		lastModifiedBy: deriveLastModifiedBy(summary),
 	};
 };
 
@@ -150,11 +159,10 @@ const parseSnapshotList = (raw: RawSnapshotId[]): SnapshotIdViewModel[] =>
 		.map(toViewModel)
 		.sort((a, b) => (a.createdDate < b.createdDate ? 1 : -1));
 
-/** Humanised gap between a snapshot and the next (older) one — powers the delta rows. */
-const deltaFrom = (
-	snapshot: SnapshotIdViewModel,
-	next: SnapshotIdViewModel | undefined,
-): string => relativeDate(snapshot.createdDate, next?.createdDate);
-
-export { parseSnapshotList, deltaFrom };
-export type { RawSnapshotId, SnapshotIdViewModel, CommentsState };
+export { parseSnapshotList };
+export type {
+	RawSnapshotId,
+	SnapshotIdViewModel,
+	CommentsState,
+	PublicationState,
+};
