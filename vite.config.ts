@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import { compression } from 'vite-plugin-compression2'
 import path from 'path'
 
-// Set by the containerised dev stack (entrypoint.dev.sh): the Vite dev server is
+// Set by the containerised dev stack (entrypoint-dev.sh): the Vite dev server is
 // reached at the same origin under /vite-dev/ over TLS via nginx. When unset (a
 // standalone `npm run dev`) the browser hits the dev server directly on :5173.
 const proxied = process.env.VITE_PROXIED === 'true'
