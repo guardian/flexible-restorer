@@ -6,8 +6,8 @@ import {
     getReaper,
     LABEL_TESTCONTAINERS_SESSION_ID,
 } from "testcontainers";
-import type { StackDiagnostics } from "./stackDiagnostics";
-import { settleAll } from "./stackLifecycle";
+import type { StackDiagnostics } from "./diagnostics";
+import { settleAll } from "./lifecycle";
 
 export const LOCALSTACK_IMAGE = "localstack/localstack:4";
 
@@ -73,7 +73,7 @@ export async function buildStackImages(
 
         await runCommand("docker", [
             ...builder, "--progress=plain", ...labels,
-            "-f", `e2e-tests/images/${dockerfile}.Dockerfile`, "-t", tag, ".",
+            "-f", `e2e-tests/container-images/${dockerfile}.Dockerfile`, "-t", tag, ".",
         ], {
             cwd: projectRoot,
             diagnostics,

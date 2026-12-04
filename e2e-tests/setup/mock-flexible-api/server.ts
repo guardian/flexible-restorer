@@ -47,7 +47,7 @@ type ChangeDetailsState = {
     /**
      * Simulate only *specific* stacks being unreachable while the rest respond
      * normally. Each stack reaches this mock under its own hostname (registered
-     * as a network alias — see `tests/e2e/stackContainers.ts`), so a request
+    * as a network alias — see `e2e-tests/setup/stack/containers.ts`), so a request
      * whose `Host` header contains any of these substrings has its connection
      * abruptly closed (as `unreachable` does), while other stacks still get the
      * configured response. This models "a single destination stack cannot be

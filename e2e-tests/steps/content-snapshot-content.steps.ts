@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { Given, When, Then, expect } from "../fixtures";
-import { createPanDomainCookie } from "../setup/panDomainCookie";
+import { Given, When, Then, expect } from "./fixtures";
+import { createPanDomainCookie } from "../setup/pan-domain-cookie";
 
 /**
  * Steps for e2e-tests/features/content-snapshot-content.feature, including the

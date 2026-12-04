@@ -2,13 +2,13 @@
 
 These images make up the containerised Restorer stack used by the e2e suite and
 by `mise run dev:local`. They are orchestrated by
-[`../setup/stackContainers.ts`](../setup/stackContainers.ts) via Testcontainers.
+[the stack entry point](../setup/stack/index.ts) via Testcontainers.
 
 The main app uses `ApplicationContainer` from `@guardian/end-to-end-testing`.
 It exposes port `9000` and waits up to ten minutes for HTTP 200 from
 `/management/healthcheck`. The stack adds the Vite port, mounts, environment and
-dev/prod startup command. It uses the shared application image pinned in
-[`../setup/stackContainers.ts`](../setup/stackContainers.ts) by commit and digest;
+dev/prod startup command in [the container definitions](../setup/stack/containers.ts).
+It uses the shared application image provided by `ApplicationContainer`;
 there is no Restorer image build or `E2E_RESTORER_IMAGE` override.
 
 The repository is bind-mounted at `/app`. The common entrypoint installs the
@@ -64,6 +64,6 @@ flowchart TB
 | [`nginx.Dockerfile`](./nginx.Dockerfile) | nginx proxy + `/cookie`, with the cookie baked in at build time. |
 | [`nginx-dev.conf.template`](./nginx-dev.conf.template) | nginx server config; the cookie token is templated in via `envsubst`. |
 | [`generate-pan-domain-cookie.ts`](./generate-pan-domain-cookie.ts) | Build-time cookie generator reusing the project's cookie helper. |
-| [`entrypoint.dev.sh`](./entrypoint.dev.sh) | Installs the toolchain and dependencies, then runs Vite + `sbt run`. |
-| [`entrypoint.prod.sh`](./entrypoint.prod.sh) | Installs the toolchain and dependencies, then builds and runs Restorer in Play Prod mode. |
-| [`run-dev-local.ts`](./run-dev-local.ts) | Starts the stack and keeps it running via `mise run dev:local`. |
+| [`entrypoint-dev.sh`](./entrypoint-dev.sh) | Installs the toolchain and dependencies, then runs Vite + `sbt run`. |
+| [`entrypoint-prod.sh`](./entrypoint-prod.sh) | Installs the toolchain and dependencies, then builds and runs Restorer in Play Prod mode. |
+| [Local stack launcher](../setup/dev.ts) | Starts the stack and keeps it running via `mise run dev:local`. |

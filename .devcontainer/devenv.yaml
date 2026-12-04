@@ -55,7 +55,7 @@ postCreateCommand:
     workingDirectory: "."
   - cmd: "docker pull localstack/localstack:4"
     workingDirectory: "."
-  - cmd: "docker build -f e2e-tests/images/nginx.Dockerfile -t flexible-restorer-nginx-e2e:cache ."
+  - cmd: "docker build -f e2e-tests/container-images/nginx.Dockerfile -t flexible-restorer-nginx-e2e:cache ."
     workingDirectory: "."
 #   - cmd: "make setup"
 #     workingDirectory: "/workspaces/project"

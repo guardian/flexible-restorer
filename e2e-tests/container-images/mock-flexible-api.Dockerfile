@@ -7,7 +7,7 @@ RUN npm install -g tsx@4.22.4
 
 WORKDIR /app
 
-COPY e2e-tests/setup/mockFlexibleApi/server.ts ./server.ts
+COPY e2e-tests/setup/mock-flexible-api/server.ts ./server.ts
 
 ENV PORT=8080
 EXPOSE 8080

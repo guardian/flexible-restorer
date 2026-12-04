@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { Given, When, Then, expect } from "../fixtures";
+import { Given, When, Then, expect } from "./fixtures";
 
 /**
  * Steps for e2e-tests/features/content-version-list.feature.

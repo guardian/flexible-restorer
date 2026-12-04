@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: "docker"
-    directory: "/e2e-tests/images"
+    directory: "/e2e-tests/container-images"
     schedule:
       interval: "weekly"
     allow:

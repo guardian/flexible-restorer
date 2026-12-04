@@ -1,7 +1,7 @@
 import path from "node:path";
-import { createStackDiagnostics } from "../setup/stackDiagnostics";
-import { buildStackImages, LOCALSTACK_IMAGE, runCommand } from "../setup/stackImages";
-import { settleAll } from "../setup/stackLifecycle";
+import { createStackDiagnostics } from "../setup/stack/diagnostics";
+import { buildStackImages, LOCALSTACK_IMAGE, runCommand } from "../setup/stack/docker";
+import { settleAll } from "../setup/stack/lifecycle";
 
 async function main(): Promise<void> {
     const projectRoot = path.resolve(__dirname, "../..");

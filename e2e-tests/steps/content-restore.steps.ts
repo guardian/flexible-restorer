@@ -1,9 +1,9 @@
-import { Given, When, Then, After, expect } from "../fixtures";
-import { createPanDomainCookie } from "../setup/panDomainCookie";
-import { setLastApiResponse } from "./support/lastApiResponse";
-import { resetMockState } from "./support/mockState";
+import { Given, When, Then, After, expect } from "./fixtures";
+import { createPanDomainCookie } from "../setup/pan-domain-cookie";
+import { setLastApiResponse } from "./support/last-api-response";
+import { resetMockState } from "./support/mock-state";
 import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
-import type { SharedStackInfo } from "../setup/sharedStack";
+import type { SharedStackInfo } from "../setup/shared-stack";
 
 /**
  * Steps for e2e-tests/features/content-restore.feature.
@@ -52,7 +52,7 @@ const DESTINATION_CONTENT_IDS = {
 } as const;
 
 // The primary stack ("Composer (CODE)") reaches the mock under this hostname
-// alias (see `e2e-tests/setup/stackContainers.ts` and `app/models/FlexibleStack.scala`).
+// alias (see `e2e-tests/setup/stack/containers.ts` and `app/models/FlexibleStack.scala`).
 // The mock treats requests whose Host header contains this fragment as
 // unreachable, so only the primary destination is marked unavailable.
 const PRIMARY_STACK_HOST_FRAGMENT = "flexible-api.CODE.flexible.gudiscovery";

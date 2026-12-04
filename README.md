@@ -83,37 +83,7 @@ The app will then be accessible locally at: <https://restorer.local.dev-gutools.
 
 From the repository root, run `mise run test` to start or reuse the
 local stack and run the suite. See the [e2e README](e2e-tests/README.md) for
-installation, Playwright UI mode, and the other commands.
-
-### E2E reports
-
-CI prints list output and adds GitHub failure annotations. Playwright and Cucumber
-HTML reports are uploaded together as the `e2e-report` artifact, retained for 14 days
-after successful or failed runs, excluding cancelled runs. Traces and videos are
-captured on the first retry, and screenshots only on failure. Failures before
-report generation may leave no HTML reports, but any available stack logs are
-included in the same artifact. Failed jobs include a direct link to it.
-
-### Stack logs
-
-Use synthetic test data and never log real credentials. Redaction is best-effort,
-not a guarantee.
-
-Logs are saved in `e2e-tests/logs/<run-id>/` and kept after the stack stops:
-
-- `stack.log`: startup and cleanup progress, timings and errors.
-- `builds/`: image build and pull logs.
-- `containers/`: logs from each container.
-
-Run IDs use a UTC timestamp both locally and in CI, such as
-`2026-11-17T14-32-08.123Z`.
-
-The terminal prints the log directory. To also stream detailed logs, set
-`E2E_DEBUG=1`, for example:
-
-```sh
-E2E_DEBUG=1 mise run dev:local
-```
+installation, Playwright UI mode, reports, and stack diagnostics.
 
 ## Run local stack only - no AWS credentials and all services mocked locally
 
@@ -137,10 +107,10 @@ flowchart LR
 ```
 
 - Host port 9000 is the nginx container's port 80, not Play.
-- `entrypoint.dev.sh` sets `VITE_DEV_SERVER=/vite-dev` (same-origin module path)
+- The [dev entrypoint](e2e-tests/container-images/entrypoint-dev.sh) sets `VITE_DEV_SERVER=/vite-dev` (same-origin module path)
   and `VITE_PROXIED=true` (HMR connects over `wss://…:443/vite-dev/`).
 - The nginx container routes `/vite-dev/` to `restorer:5173` with websocket
-  upgrade headers (`e2e-tests/images/nginx-dev.conf.template`).
+  upgrade headers ([nginx config](e2e-tests/container-images/nginx-dev.conf.template)).
 - The `websocket: /vite-dev/` entry in `nginx/nginx-mapping.yml` makes the host
   dev-nginx pass the websocket upgrade through to :9000; without it HMR fails
   before reaching the container.
