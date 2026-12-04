@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	formatCreatedDate,
 	formatGroupDate,
-	formatLongDate,
 	formatSnapshotDateTime,
+	formatUntilDate,
 	formatWorldTimes,
 	relativeDate,
 } from './dateFormat';
@@ -36,9 +36,9 @@ describe('formatCreatedDate', () => {
 	});
 });
 
-describe('formatLongDate', () => {
-	it('formats as "EEE d MMMM yyyy"', () => {
-		expect(formatLongDate(at(2026, 9, 3))).toBe('Sat 3 October 2026');
+describe('formatUntilDate', () => {
+	it('formats as "Until d MMM yyyy"', () => {
+		expect(formatUntilDate(at(2026, 9, 3))).toBe('Until 3 Oct 2026');
 	});
 });
 

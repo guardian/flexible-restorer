@@ -11,6 +11,7 @@ import type { SnapshotIdViewModel } from '../models/snapshotId';
 import { palette } from '../styles/palette';
 import {
 	formatSnapshotDateTime,
+	formatUntilDate,
 	formatWorldTimes,
 	relativeDate,
 } from '../utils/dateFormat';
@@ -75,24 +76,14 @@ const itemStates = css({
 
 const stateBadge = css({ gap: baseSpacing['4Rem'], whiteSpace: 'nowrap' });
 
-const itemStatus = (isLaunch = false) =>
-	css({
-		fontSize: 'small',
-		// Launch snapshots show a faded rocket in the top-right of the row,
-		// positioned against the relatively-positioned row.
-		'&::after': isLaunch
-			? {
-					content: '"\uD83D\uDE80"',
-					display: 'block',
-					position: 'absolute',
-					top: '5px',
-					right: '5px',
-					fontSize: '150%',
-					opacity: 0.6,
-					filter: 'grayscale(100%)',
-				}
-			: undefined,
-	});
+const statusWithDate = css({
+	display: 'flex',
+	flexDirection: 'column',
+	alignItems: 'flex-start',
+	gap: semanticSpacing.stackXxs,
+});
+
+const statusDate = css({ margin: 0, whiteSpace: 'nowrap' });
 
 export type SnapshotListItemProps = {
 	/** Unique table row id. */
@@ -122,7 +113,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 	isActive,
 	onSelect,
 }) => {
-	const { comments } = snapshot;
+	const { comments, publication } = snapshot;
 
 	return (
 		<TableRow
@@ -207,8 +198,72 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 				)}
 			</TableCell>
 
-			<TableCell cssOverrides={itemStatus(snapshot.becauseOfLaunch)}>
-				{snapshot.publishedState}
+			<TableCell cssOverrides={itemStates}>
+				{snapshot.becauseOfLaunch && (
+					<Badge
+						color="green"
+						weight="light"
+						size="xs"
+						cssOverrides={stateBadge}
+					>
+						<Icon symbol="rocket_launch" size="xs" />
+						<span>Launched</span>
+					</Badge>
+				)}
+
+				{publication.published && (
+					<Badge
+						color="green"
+						weight="light"
+						size="xs"
+						cssOverrides={stateBadge}
+					>
+						Published
+					</Badge>
+				)}
+
+				{publication.takenDown && (
+					<Badge
+						color="red"
+						weight="light"
+						size="xs"
+						cssOverrides={stateBadge}
+					>
+						Taken down
+					</Badge>
+				)}
+
+				{publication.scheduledLaunchDate && (
+					<div css={statusWithDate}>
+						<Badge
+							color="grey"
+							weight="light"
+							size="xs"
+							cssOverrides={stateBadge}
+						>
+							Scheduled
+						</Badge>
+						<Typography variant="bodyXs" cssOverrides={statusDate}>
+							{formatUntilDate(publication.scheduledLaunchDate)}
+						</Typography>
+					</div>
+				)}
+
+				{publication.embargoedUntil && (
+					<div css={statusWithDate}>
+						<Badge
+							color="yellow"
+							weight="light"
+							size="xs"
+							cssOverrides={stateBadge}
+						>
+							Embargoed
+						</Badge>
+						<Typography variant="bodyXs" cssOverrides={statusDate}>
+							{formatUntilDate(publication.embargoedUntil)}
+						</Typography>
+					</div>
+				)}
 			</TableCell>
 		</TableRow>
 	);

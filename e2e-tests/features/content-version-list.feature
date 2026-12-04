@@ -67,10 +67,10 @@ Feature: Review snapshot list and metadata in version history
 	# Evidence: public/src/app/templates/restore-list.html#L67-L77 (date, relative age, user, reason)
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L31-L34 & #L123-L136 (getCreatedDateHtml/getRelativeDate/getUserEmail)
 
-	Scenario: Launch-related snapshots show a rocket icon
+	Scenario: Launch-related snapshots show a Launched badge
 		Given version history data contains a launch-related snapshot reason
 		When I inspect that snapshot row
-		Then the row should show the rocket icon for launch activity
+		Then the row should show the launched badge for launch activity
 	# Evidence: public/src/app/templates/restore-list.html#L58-L76 (highlight-row for launches)
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L76-L79 (isBecauseOfLaunch)
 

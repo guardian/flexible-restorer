@@ -1,5 +1,3 @@
-import { formatLongDate } from '../utils/dateFormat';
-
 // Raw shape of a single entry returned by `GET /api/1/versionList/:contentId`
 // (see app/controllers/Versions.scala). Only the fields the sidebar reads are
 // modelled; the identifier, timestamp and system fields are required.
@@ -52,6 +50,14 @@ type CommentsState = {
 	on: boolean;
 };
 
+/** Publication flags; more than one can apply to a snapshot. */
+type PublicationState = {
+	published: boolean;
+	takenDown: boolean;
+	scheduledLaunchDate: Date | undefined;
+	embargoedUntil: Date | undefined;
+};
+
 /**
  * View model with pre-derived fields so sidebar components stay presentational.
  */
@@ -68,7 +74,7 @@ type SnapshotIdViewModel = {
 	becauseOfLaunch: boolean;
 	legallySensitive: boolean;
 	comments: CommentsState;
-	publishedState: string;
+	publication: PublicationState;
 	userEmail: string;
 };
 
@@ -77,29 +83,22 @@ const isBecauseOfLaunch = (reason: string | undefined): boolean => {
 	return value === 'Published' || value.toLowerCase().includes('launch');
 };
 
-const derivePublishedState = (summary: RawSummary | undefined): string => {
+const derivePublication = (
+	summary: RawSummary | undefined,
+): PublicationState => {
 	const settings = summary?.preview?.settings;
 	const scheduledLaunchDate = summary?.scheduledLaunchDate;
-	const published = summary?.published;
-	const publishedDetails = summary?.contentChangeDetails?.published;
+	const published = summary?.published === true;
+	const embargoedUntil = settings?.embargoedUntil;
 
-	if (scheduledLaunchDate) {
-		return `Scheduled  ${formatLongDate(new Date(scheduledLaunchDate))}`;
-	}
-
-	if (settings?.embargoedUntil) {
-		return `Embargoed until ${formatLongDate(new Date(settings.embargoedUntil))}`;
-	}
-
-	if (published) {
-		return 'Published';
-	}
-
-	if (publishedDetails) {
-		return 'Taken down';
-	}
-
-	return '';
+	return {
+		published,
+		takenDown: !published && !!summary?.contentChangeDetails?.published,
+		scheduledLaunchDate: scheduledLaunchDate
+			? new Date(scheduledLaunchDate)
+			: undefined,
+		embargoedUntil: embargoedUntil ? new Date(embargoedUntil) : undefined,
+	};
 };
 
 /** Returns a display name, despite the function's name. */
@@ -137,7 +136,7 @@ const toViewModel = (raw: RawSnapshotId): SnapshotIdViewModel => {
 			defined: commentable,
 			on: commentable === 'true',
 		},
-		publishedState: derivePublishedState(summary),
+		publication: derivePublication(summary),
 		userEmail: deriveUserEmail(summary),
 	};
 };
@@ -151,4 +150,9 @@ const parseSnapshotList = (raw: RawSnapshotId[]): SnapshotIdViewModel[] =>
 		.sort((a, b) => (a.createdDate < b.createdDate ? 1 : -1));
 
 export { parseSnapshotList };
-export type { RawSnapshotId, SnapshotIdViewModel, CommentsState };
+export type {
+	RawSnapshotId,
+	SnapshotIdViewModel,
+	CommentsState,
+	PublicationState,
+};
