@@ -1,13 +1,13 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
-import { semanticColors, semanticSpacing } from '@guardian/stand';
+import { baseSpacing, semanticColors, semanticSpacing } from '@guardian/stand';
 import { Badge } from '@guardian/stand/Badge';
+import { Icon } from '@guardian/stand/Icon';
 import { TableCell, TableRow } from '@guardian/stand/Table';
 import { Tooltip } from '@guardian/stand/Tooltip';
 import { Typography } from '@guardian/stand/Typography';
 import type { FunctionComponent } from 'react';
 import type { SnapshotIdViewModel } from '../models/snapshotId';
-import { icons } from '../styles/icons';
 import { palette } from '../styles/palette';
 import {
 	formatSnapshotDateTime,
@@ -65,7 +65,15 @@ const worldTimeTextTheme = { color: semanticColors.text.strongerInverse };
 // Keep the badge at its content width inside the column's flex layout.
 const reasonBadge = css({ alignSelf: 'flex-start' });
 
-const itemStates = css({ fontSize: 'small' });
+const itemStates = css({
+	display: 'flex',
+	flexDirection: 'column',
+	alignItems: 'flex-start',
+	gap: semanticSpacing.stackXxs,
+	fontSize: 'small',
+});
+
+const stateBadge = css({ gap: baseSpacing['4Rem'], whiteSpace: 'nowrap' });
 
 const itemStatus = (isLaunch = false) =>
 	css({
@@ -86,36 +94,6 @@ const itemStatus = (isLaunch = false) =>
 			: undefined,
 	});
 
-const legallySensitive = css({
-	padding: 0,
-	textAlign: 'center',
-	height: '15px',
-	marginBottom: '5px',
-	width: '17px',
-	// Quote the url: Vite inlines SVGs as data URIs containing literal single
-	// quotes, which are invalid in an unquoted url().
-	background: `url("${icons.legallySensitive}") center center no-repeat`,
-});
-
-const commentsOn = css({ width: '32px' });
-const commentsOff = css({ width: '36px' });
-
-const commentsImage = (on: boolean) =>
-	css({
-		padding: 0,
-		float: 'left',
-		textAlign: 'center',
-		height: '15px',
-		width: '16px',
-		background: `url("${on ? icons.commentsOn : icons.commentsOff}") center center no-repeat`,
-	});
-
-const commentsText = css({
-	float: 'right',
-	fontSize: '12px',
-	textTransform: 'uppercase',
-});
-
 export type SnapshotListItemProps = {
 	/** Unique table row id. */
 	id: string;
@@ -124,6 +102,13 @@ export type SnapshotListItemProps = {
 	fallbackRevision: number;
 	isActive: boolean;
 	onSelect: () => void;
+};
+
+const snapshotReasonLabel = (snapshotReason: string) => {
+	if (snapshotReason === 'Published') {
+		return 'Published snapshot';
+	}
+	return snapshotReason;
 };
 
 /**
@@ -138,7 +123,6 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 	onSelect,
 }) => {
 	const { comments } = snapshot;
-	const showCommentsOff = comments.defined !== undefined && !comments.on;
 
 	return (
 		<TableRow
@@ -192,31 +176,34 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 						size="xs"
 						cssOverrides={reasonBadge}
 					>
-						{snapshot.snapshotReason}
+						{snapshotReasonLabel(snapshot.snapshotReason)}
 					</Badge>
 				)}
 			</TableCell>
 
 			<TableCell cssOverrides={[itemStates, columnDivider]}>
 				{snapshot.legallySensitive && (
-					<div
-						data-testid="legally-sensitive"
-						css={legallySensitive}
-					/>
+					<Badge
+						color="yellow"
+						weight="light"
+						size="xs"
+						cssOverrides={stateBadge}
+					>
+						<Icon symbol="gavel" size="xs" />
+						<span>Legally sensitive</span>
+					</Badge>
 				)}
 
 				{comments.on && (
-					<div css={commentsOn}>
-						<div css={commentsImage(true)} />
-						<div css={commentsText}>on</div>
-					</div>
-				)}
-
-				{showCommentsOff && (
-					<div css={commentsOff}>
-						<div css={commentsImage(false)} />
-						<div css={commentsText}>off</div>
-					</div>
+					<Badge
+						color="grey"
+						weight="light"
+						size="xs"
+						cssOverrides={stateBadge}
+					>
+						<Icon symbol="mode_comment" size="xs" />
+						<span>Comments on</span>
+					</Badge>
 				)}
 			</TableCell>
 

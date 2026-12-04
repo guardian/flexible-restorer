@@ -60,12 +60,6 @@ export const CommentsOn = meta.story({
 	args: { snapshot: { ...plain, comments: { defined: 'true', on: true } } },
 });
 
-export const CommentsOff = meta.story({
-	args: {
-		snapshot: { ...plain, comments: { defined: 'false', on: false } },
-	},
-});
-
 export const Published = meta.story({
 	args: { snapshot: { ...plain, publishedState: 'Published' } },
 });

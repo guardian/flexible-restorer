@@ -256,13 +256,7 @@ When("I inspect the status indicators for that row", async ({ page }) => {
     await expect(page.getByText(/Last modified:/).first()).toBeVisible({ timeout });
 });
 Then("I should see the legally sensitive marker", async ({ page }) => {
-    // The marker is an icon-only div (no text/role/label), so it is located by
-    // its test id. Verify it is shown and renders the legal-check icon.
-    const marker = page.locator('[data-testid="legally-sensitive"]').first();
-    await expect(marker).toBeVisible({ timeout });
-    // The icon is a Vite-inlined SVG data URI; confirm an icon is rendered.
-    const backgroundImage = await marker.evaluate((el) => getComputedStyle(el).backgroundImage);
-    expect(backgroundImage).toContain("svg+xml");
+    await expect(page.getByText("Legally sensitive", { exact: true }).first()).toBeVisible({ timeout });
 });
 
 Given("version history data contains a snapshot with comments enabled", async ({ page, localStack }) => {
@@ -276,7 +270,7 @@ Given("version history data contains a snapshot with comments enabled", async ({
     });
 });
 Then("I should see the comments on indicator", async ({ page }) => {
-    await expect(page.getByText("on", { exact: true }).first()).toBeVisible({ timeout });
+    await expect(page.getByText("Comments on", { exact: true }).first()).toBeVisible({ timeout });
 });
 
 Given("version history data contains a snapshot with comments disabled", async ({ page, localStack }) => {
@@ -289,8 +283,9 @@ Given("version history data contains a snapshot with comments disabled", async (
         timeout: loadTimeout,
     });
 });
-Then("I should see the comments off indicator", async ({ page }) => {
-    await expect(page.getByText("off", { exact: true }).first()).toBeVisible({ timeout });
+Then("I should not see a comments indicator", async ({ page }) => {
+    await expect(page.locator('[data-testid="snapshot-list-item"]').first()).toBeVisible({ timeout });
+    await expect(page.getByText("Comments on", { exact: true })).toHaveCount(0);
 });
 
 Given("version history data contains published state variations", async ( {page , localStack  }) => {
