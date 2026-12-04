@@ -1,10 +1,11 @@
+import { createStackDiagnostics } from "@guardian/end-to-end-testing";
 import path from "path";
+import { E2E_LOG_ROOT } from "./constants";
 import { startLocalStack, stopLocalStack } from "./stack";
 import {
     isStackReachable,
     readSharedStackInfo,
 } from "./shared-stack";
-import { createStackDiagnostics } from "./stack/diagnostics";
 
 /**
  * Playwright global setup: boot a SINGLE local stack for the whole test run and
@@ -22,7 +23,7 @@ import { createStackDiagnostics } from "./stack/diagnostics";
  */
 export default async function globalSetup() {
     const projectRoot = path.resolve(__dirname, "../..");
-    const diagnostics = createStackDiagnostics(projectRoot);
+    const diagnostics = createStackDiagnostics(E2E_LOG_ROOT);
 
     const existing = readSharedStackInfo(projectRoot);
     if (existing && (await isStackReachable(existing.baseUrl))) {
