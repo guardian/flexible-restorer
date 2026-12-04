@@ -227,18 +227,12 @@ Given("version history data contains a launch-related snapshot reason", async ({
 When("I inspect that snapshot row", async ({ page }) => {
     await expect(page.getByText("Last modified: User 2").first()).toBeVisible({ timeout });
 });
-Then("the row should show the rocket icon for launch activity", async ({ page }) => {
-    // The rocket is CSS `::after` content on a cell, so it isn't in the DOM text.
-    const hasRocket = await page
-        .getByText("Last modified: User 2")
-        .first()
-        .evaluate((el) => {
-            const row = el.closest('[data-testid="snapshot-list-item"]');
-            return Array.from(row?.querySelectorAll("*") ?? []).some((node) =>
-                getComputedStyle(node, "::after").content.includes("\u{1F680}"),
-            );
-        });
-    expect(hasRocket).toBe(true);
+Then("the row should show the launched badge for launch activity", async ({ page }) => {
+    const row = page
+        .locator('[data-testid="snapshot-list-item"]')
+        .filter({ hasText: "Last modified: User 2" })
+        .first();
+    await expect(row.getByText("Launched", { exact: true })).toBeVisible({ timeout });
 });
 
 Given("version history data contains a legally sensitive snapshot", async ({ page, localStack }) => {
@@ -304,11 +298,13 @@ Then("I should see Taken down for unpublished snapshots with prior publish detai
 });
 Then("I should see Scheduled with a date when a scheduled launch date exists", async ({ page, localStack }) => {
         await page.goto(localStack.baseUrl + '/content/58e4eab7e4b01ca21818a13e/versions' , { waitUntil: "domcontentloaded" });
-    await expect(page.getByText('Scheduled Mon 5 April').first()).toBeVisible({ timeout });
+    await expect(page.getByText("Scheduled", { exact: true }).first()).toBeVisible({ timeout });
+    await expect(page.getByText('Until 5 Apr').first()).toBeVisible({ timeout });
 });
 Then("I should see Embargoed until with a date when embargo settings exist", async ({ page, localStack }) => {
     await page.goto(localStack.baseUrl + '/content/55901e70e4b0c9bda8d8ab20/versions' , { waitUntil: "domcontentloaded" });
-    await expect(page.getByText('Embargoed until Mon 29 June').first()).toBeVisible({ timeout });
+    await expect(page.getByText("Embargoed", { exact: true }).first()).toBeVisible({ timeout });
+    await expect(page.getByText('Until 29 Jun').first()).toBeVisible({ timeout });
 });
 
 Given("version history data has multiple snapshots", async () => {

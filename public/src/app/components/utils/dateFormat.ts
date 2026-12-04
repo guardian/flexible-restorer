@@ -20,8 +20,9 @@ const formatCreatedDate = (createdDate: Date): FormattedCreatedDate => ({
 	month: format(createdDate, 'MMMM'),
 });
 
-/** e.g. "Sat 3 October 2026". */
-const formatLongDate = (date: Date): string => format(date, 'EEE d MMMM yyyy');
+/** e.g. "Until 3 October 2026". */
+const formatUntilDate = (date: Date): string =>
+	format(date, "'Until' d MMMM yyyy");
 
 /** e.g. "14:30, 03 Oct 2026". */
 const formatSnapshotDateTime = (date: Date): string =>
@@ -96,8 +97,8 @@ const relativeDate = (createdDate: Date, from: Date = new Date()): string => {
 export {
 	formatCreatedDate,
 	formatGroupDate,
-	formatLongDate,
 	formatSnapshotDateTime,
+	formatUntilDate,
 	formatWorldTimes,
 	relativeDate,
 };
