@@ -1,6 +1,11 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
-import { baseSpacing, semanticColors, semanticSpacing } from '@guardian/stand';
+import {
+	baseColors,
+	baseSpacing,
+	semanticColors,
+	semanticSpacing,
+} from '@guardian/stand';
 import { Badge } from '@guardian/stand/Badge';
 import { Icon } from '@guardian/stand/Icon';
 import { TableCell, TableRow } from '@guardian/stand/Table';
@@ -15,15 +20,23 @@ import {
 	formatWorldTimes,
 	relativeDate,
 } from '../utils/dateFormat';
+import { UserBadge } from './UserBadge';
 
 const item = (isActive: boolean) =>
 	css({
 		position: 'relative',
 		alignItems: 'stretch',
 		cursor: 'pointer',
+		...(!isActive && {
+			'&[data-hovered]': {
+				backgroundColor: semanticColors.fill.weakHover,
+			},
+		}),
 		...(isActive && {
-			boxShadow: `inset 5px 0 0 ${palette.active}`,
-			'&, &[data-hovered]': { backgroundColor: palette.boxTertiary },
+			backgroundColor: baseColors.teal[900],
+			'&[data-hovered]': {
+				backgroundColor: baseColors.teal[900],
+			},
 		}),
 	});
 
@@ -114,7 +127,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 	isActive,
 	onSelect,
 }) => {
-	const { comments, publication } = snapshot;
+	const { comments, publication, lastModifiedBy } = snapshot;
 
 	return (
 		<TableRow
@@ -159,7 +172,14 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 					variant="bodyXs"
 					cssOverrides={itemMetaLine}
 				>
-					Last modified: {snapshot.userEmail}
+					Last modified:{' '}
+					{lastModifiedBy ? (
+						<UserBadge name={lastModifiedBy.name}>
+							{lastModifiedBy.email ?? 'No email address'}
+						</UserBadge>
+					) : (
+						'-'
+					)}
 				</Typography>
 				{snapshot.snapshotReason && (
 					<Badge

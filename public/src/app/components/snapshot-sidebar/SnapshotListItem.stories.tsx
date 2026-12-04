@@ -123,7 +123,7 @@ export const NoReason = meta.story({
 });
 
 export const UnknownUser = meta.story({
-	args: { snapshot: { ...plain, userEmail: '-' } },
+	args: { snapshot: { ...plain, lastModifiedBy: undefined } },
 });
 
 export const RecentSnapshot = meta.story({
