@@ -4,6 +4,7 @@
 type RawUser = {
 	firstName?: string;
 	lastName?: string;
+	email?: string;
 };
 
 type RawContentChangeDetails = {
@@ -58,6 +59,11 @@ type PublicationState = {
 	embargoedUntil: Date | undefined;
 };
 
+type LastModifiedBy = {
+	name: string;
+	email: string | undefined;
+};
+
 /**
  * View model with pre-derived fields so sidebar components stay presentational.
  */
@@ -75,7 +81,7 @@ type SnapshotIdViewModel = {
 	legallySensitive: boolean;
 	comments: CommentsState;
 	publication: PublicationState;
-	userEmail: string;
+	lastModifiedBy: LastModifiedBy | undefined;
 };
 
 const isBecauseOfLaunch = (reason: string | undefined): boolean => {
@@ -101,13 +107,17 @@ const derivePublication = (
 	};
 };
 
-/** Returns a display name, despite the function's name. */
-const deriveUserEmail = (summary: RawSummary | undefined): string => {
+const deriveLastModifiedBy = (
+	summary: RawSummary | undefined,
+): LastModifiedBy | undefined => {
 	const user = summary?.contentChangeDetails?.lastModified?.user;
-	if (user) {
-		return `${user.firstName} ${user.lastName}`;
+	if (!user) {
+		return undefined;
 	}
-	return '-';
+	return {
+		name: [user.firstName, user.lastName].filter(Boolean).join(' '),
+		email: user.email,
+	};
 };
 
 /**
@@ -137,7 +147,7 @@ const toViewModel = (raw: RawSnapshotId): SnapshotIdViewModel => {
 			on: commentable === 'true',
 		},
 		publication: derivePublication(summary),
-		userEmail: deriveUserEmail(summary),
+		lastModifiedBy: deriveLastModifiedBy(summary),
 	};
 };
 
