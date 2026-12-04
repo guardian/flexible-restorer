@@ -20,9 +20,9 @@ const formatCreatedDate = (createdDate: Date): FormattedCreatedDate => ({
 	month: format(createdDate, 'MMMM'),
 });
 
-/** e.g. "Until 3 October 2026". */
+/** e.g. "Until 3 Oct 2026". */
 const formatUntilDate = (date: Date): string =>
-	format(date, "'Until' d MMMM yyyy");
+	format(date, "'Until' d MMM yyyy");
 
 /** e.g. "14:30, 03 Oct 2026". */
 const formatSnapshotDateTime = (date: Date): string =>
