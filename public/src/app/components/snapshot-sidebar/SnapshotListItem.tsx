@@ -145,7 +145,11 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 			<TableCell cssOverrides={[itemContent, columnDivider]}>
 				<h6 css={[itemLine, itemActualDate]}>
 					<span>{formatSnapshotDateTime(snapshot.createdDate)}</span>
-					<Tooltip placement="top" theme={worldTimeTooltipTheme}>
+					<Tooltip
+						placement="top"
+						theme={worldTimeTooltipTheme}
+						icon="info_i"
+					>
 						{formatWorldTimes(snapshot.createdDate).map(
 							({ region, time }) => (
 								<Typography
