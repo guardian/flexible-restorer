@@ -76,6 +76,9 @@ const worldTimeTooltipTheme = {
 };
 const worldTimeTextTheme = { color: semanticColors.text.strongerInverse };
 
+// Stand's xs badge defaults to 1px top / 3px bottom padding, which sits the label off-centre.
+const badgeTheme = { size: { xs: { padding: { top: '3px' } } } };
+
 // Keep the badge at its content width inside the column's flex layout.
 const reasonBadge = css({ alignSelf: 'flex-start' });
 
@@ -190,6 +193,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 						color="grey"
 						weight="light"
 						size="xs"
+						theme={badgeTheme}
 						cssOverrides={reasonBadge}
 					>
 						{snapshotReasonLabel(snapshot.snapshotReason)}
@@ -203,6 +207,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 						color="yellow"
 						weight="light"
 						size="xs"
+						theme={badgeTheme}
 						cssOverrides={stateBadge}
 					>
 						<Icon symbol="gavel" size="xs" />
@@ -210,17 +215,30 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 					</Badge>
 				)}
 
-				{comments.on && (
-					<Badge
-						color="grey"
-						weight="light"
-						size="xs"
-						cssOverrides={stateBadge}
-					>
-						<Icon symbol="mode_comment" size="xs" />
-						<span>Comments on</span>
-					</Badge>
-				)}
+				{comments.defined &&
+					(comments.on ? (
+						<Badge
+							color="grey"
+							weight="light"
+							size="xs"
+							theme={badgeTheme}
+							cssOverrides={stateBadge}
+						>
+							<Icon symbol="mode_comment" size="xs" />
+							<span>Comments on</span>
+						</Badge>
+					) : (
+						<Badge
+							color="grey"
+							weight="light"
+							size="xs"
+							theme={badgeTheme}
+							cssOverrides={stateBadge}
+						>
+							<Icon symbol="mode_comment" size="xs" />
+							<span>Comments off</span>
+						</Badge>
+					))}
 			</TableCell>
 
 			<TableCell cssOverrides={itemStates}>
@@ -229,6 +247,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 						color="green"
 						weight="light"
 						size="xs"
+						theme={badgeTheme}
 						cssOverrides={stateBadge}
 					>
 						<Icon symbol="rocket_launch" size="xs" />
@@ -241,6 +260,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 						color="green"
 						weight="light"
 						size="xs"
+						theme={badgeTheme}
 						cssOverrides={stateBadge}
 					>
 						Published
@@ -252,6 +272,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 						color="red"
 						weight="light"
 						size="xs"
+						theme={badgeTheme}
 						cssOverrides={stateBadge}
 					>
 						Taken down
@@ -264,6 +285,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 							color="grey"
 							weight="light"
 							size="xs"
+							theme={badgeTheme}
 							cssOverrides={stateBadge}
 						>
 							Scheduled
@@ -280,6 +302,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 							color="yellow"
 							weight="light"
 							size="xs"
+							theme={badgeTheme}
 							cssOverrides={stateBadge}
 						>
 							Embargoed
