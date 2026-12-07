@@ -7,11 +7,10 @@ import {
     getReaper,
     LABEL_TESTCONTAINERS_SESSION_ID,
 } from "testcontainers";
-import { settleAll } from "./lifecycle";
 
 export const LOCALSTACK_IMAGE = "localstack/localstack:4";
 
-export async function runCommand(
+export function runCommand(
     executable: string,
     args: string[],
     { cwd, diagnostics, stepName }: {
@@ -20,7 +19,7 @@ export async function runCommand(
         stepName: string;
     },
 ): Promise<void> {
-    await diagnostics.recordStep(stepName, () => new Promise<void>((resolve, reject) => {
+    return new Promise<void>((resolve, reject) => {
         const child = spawn(executable, args, {
             cwd,
             stdio: ["ignore", "pipe", "pipe"],
@@ -39,7 +38,7 @@ export async function runCommand(
                 reject(new Error(`${stepName} exited with ${signal ?? code}; see ${logPath}`));
             }
         });
-    }));
+    });
 }
 
 export async function buildStackImages(
@@ -70,27 +69,28 @@ export async function buildStackImages(
             "--cache-to", `type=gha,version=2,scope=e2e-${name},mode=max`,
         ] : ["build"];
         const tag = `${image}:${prebuild ? "prebuild" : diagnostics.runId}`;
+        const stepName = `build:${name}`;
 
-        await runCommand("docker", [
+        await diagnostics.recordStep(stepName, () => runCommand("docker", [
             ...builder, "--progress=plain", ...labels,
             "-f", `e2e-tests/container-images/${dockerfile}.Dockerfile`, "-t", tag, ".",
         ], {
             cwd: projectRoot,
             diagnostics,
-            stepName: `build:${name}`,
-        });
+            stepName,
+        }), { plainOnly: true });
 
         return new GenericContainer(tag);
     };
 
-    const [mockApi, nginx] = await settleAll([
-        () => build({
+    const [mockApi, nginx] = await Promise.allSettled([
+        build({
             name: "mock-api",
             dockerfile: "mock-flexible-api",
             image: "flexible-restorer-mock-api-e2e",
             prebuiltImage: process.env.E2E_MOCK_API_IMAGE,
         }),
-        () => build({
+        build({
             name: "nginx",
             dockerfile: "nginx",
             image: "flexible-restorer-nginx-e2e",
@@ -98,5 +98,7 @@ export async function buildStackImages(
         }),
     ]);
 
-    return { mockApi, nginx };
+    if (mockApi.status === "rejected") throw mockApi.reason;
+    if (nginx.status === "rejected") throw nginx.reason;
+    return { mockApi: mockApi.value, nginx: nginx.value };
 }
