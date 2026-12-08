@@ -30,6 +30,7 @@ vi.mock("testcontainers", () => ({
 
 vi.mock("./containers", () => {
     const container = (start: typeof mocks.startMock) => () => ({
+        withLogConsumer: vi.fn(),
         withLabels: (labels: Record<string, string>) => ({ start: () => start(labels) }),
     });
     return {
