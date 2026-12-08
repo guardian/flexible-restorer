@@ -27,6 +27,8 @@ const LOADING_BAR = '#898984';
 const modalTheme: ModalTheme = {
 	modal: {
 		maxWidth: '90svw',
+		// Stand's sticky positioning pushes a modal taller than half the viewport off the top.
+		position: 'absolute',
 		padding: {
 			top: semanticSpacing.stackMd,
 			right: semanticSpacing.stackLg,
@@ -36,7 +38,8 @@ const modalTheme: ModalTheme = {
 	},
 };
 
-const modalCss = css({ boxSizing: 'border-box' });
+// Stand caps the modal at 90% of the viewport height but doesn't scroll overflow.
+const modalCss = css({ boxSizing: 'border-box', overflowY: 'auto' });
 const dialogCss = css({ outline: 'none' });
 
 const { teal } = baseColors;

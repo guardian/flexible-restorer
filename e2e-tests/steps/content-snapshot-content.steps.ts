@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { Given, When, Then, expect } from "./fixtures";
 import { createPanDomainCookie } from "../setup/pan-domain-cookie";
+import { checkControl } from "./support/react-aria";
 
 /**
  * Steps for e2e-tests/features/content-snapshot-content.feature, including the
@@ -436,22 +437,20 @@ When("destination data is available", async ({ page }) => {
     // destinations request resolves. Waiting for the source line to appear is a
     // reliable signal that that load has completed.
     await expect(
-        page.getByText(/Snapshot of revision \d+/),
+        page.getByText(/Revision \d+ snapshot/),
     ).toBeVisible({ timeout: destinationsLoadTimeout });
 });
 
 Then(
     "I should see source revision and source timestamp details",
     async ({ page }) => {
-        // The "From" panel shows the snapshot's revision and a "taken ... at
-        // <date>" timestamp detail, e.g.
-        // "Snapshot of revision 10 taken from secondary at <date>".
-        const source = page.getByText(/Snapshot of revision \d+ taken/);
+        // The "From" panel shows "Revision N snapshot[ from secondary]:"
+        // followed by an "HH:mm, dd MMMM yyyy" timestamp.
+        const source = page.getByTestId("restore-source");
         await expect(source).toBeVisible({ timeout: destinationsLoadTimeout });
-        // Assert on the timestamp framing ("... at <date>") rather than a
-        // specific parsed date value, keeping the check robust to the exact
-        // formatted date rendered.
-        await expect(source).toContainText(" at ");
+        await expect(source).toContainText(/Revision \d+ snapshot/);
+        // Assert on the timestamp shape rather than a specific date value.
+        await expect(source).toContainText(/\d{2}:\d{2}, \d{2} [A-Z][a-z]+ \d{4}/);
     },
 );
 
@@ -484,7 +483,7 @@ When("either required safety checkbox is not selected", async ({ page }) => {
     // Select only one of the two required safety checkboxes ("You are not in
     // content"), deliberately leaving the other ("No one else is in the
     // content") unchecked so the "either not selected" condition holds.
-    await page.getByLabel("You are not in content").check();
+    await checkControl(page.getByLabel("You are not in content"));
 });
 
 When("I click Restore version", async ({ page }) => {
@@ -498,8 +497,8 @@ Then("I should see the confirmation error", async ({ page }) => {
 });
 
 When("both required safety checkboxes are selected", async ({ page }) => {
-    await page.getByLabel("You are not in content").check();
-    await page.getByLabel("No one else is in the content").check();
+    await checkControl(page.getByLabel("You are not in content"));
+    await checkControl(page.getByLabel("No one else is in the content"));
 });
 
 Then("the confirmation error should not be shown", async ({ page }) => {
@@ -527,8 +526,7 @@ Given("a destination is selected", async ({ page }) => {
     // generous but bounded timeout so a genuine problem fails fast rather than
     // hanging for the whole test timeout.
     await expect(destination).toBeEnabled({ timeout: destinationsLoadTimeout });
-    await destination.check({ timeout: timeout });
-    await expect(destination).toBeChecked({ timeout: timeout });
+    await checkControl(destination, { timeout: timeout });
 });
 
 When("I submit Restore Version successfully", async ({ page, localStack }) => {
@@ -536,8 +534,8 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
 
     // The restore only proceeds once both safety checkboxes are ticked, so
     // select them first.
-    await page.getByLabel("You are not in content").check();
-    await page.getByLabel("No one else is in the content").check();
+    await checkControl(page.getByLabel("You are not in content"));
+    await checkControl(page.getByLabel("No one else is in the content"));
 
     // Clear the mock's captured request log so the assertion below only sees the
     // restore request produced by this submission (the modal's earlier
