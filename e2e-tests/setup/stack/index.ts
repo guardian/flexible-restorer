@@ -60,11 +60,11 @@ export async function startLocalStack(
     diagnostics.addSecrets([panDomainKeys.privateKeyPem]);
     const containerContext = (ctx: StartupContext) => ({
         network: requireStartupValue(ctx.network, "network"),
-        diagnostics,
     });
     const startContainer = (name: string, container: GenericContainer) => {
         const label = "com.gu.restorer.e2e-start";
         const attempt = randomUUID();
+        container.withLogConsumer((stream) => diagnostics.capture("containers", name, stream));
         return resources.startContainer(name, () => container.withLabels({ [label]: attempt }).start(), async () => {
             const { dockerode } = (await getContainerRuntimeClient()).container;
             const matches = await dockerode.listContainers({ all: true, filters: { label: [`${label}=${attempt}`] } });
