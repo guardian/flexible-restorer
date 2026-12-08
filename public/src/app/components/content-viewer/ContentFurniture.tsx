@@ -1,30 +1,38 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import {
+	baseSpacing,
+	semanticColors,
+	semanticSizing,
+	semanticSpacing,
+} from '@guardian/stand';
+import { Typography } from '@guardian/stand/Typography';
 import type { FunctionComponent } from 'react';
-import { palette } from '../styles/palette';
-
-const FONT_AGATE = '"Guardian Agate Sans"';
 
 const furniture = css({
-	borderBottom: `1px solid ${palette.thinBorder}`,
+	position: 'relative',
+	display: 'flex',
+	flexDirection: 'column',
+	gap: semanticSpacing.stackMd,
+	padding: `${baseSpacing['24Px']} ${baseSpacing['24Px']} ${baseSpacing['48Px']}`,
+	// Divider inset from both edges of the main area.
+	'&::after': {
+		content: '""',
+		position: 'absolute',
+		left: baseSpacing['24Px'],
+		right: baseSpacing['24Px'],
+		bottom: 0,
+		borderBottom: `${semanticSizing.border.default} solid ${semanticColors.border.weak}`,
+	},
 });
 
 const item = css({
-	padding: '2%',
+	display: 'flex',
+	flexDirection: 'column',
+	gap: semanticSpacing.stackXs,
 });
 
-const header = css({
-	fontFamily: FONT_AGATE,
-	fontWeight: 'bold',
-	color: palette.grey650,
-	margin: 0,
-});
-
-const content = css({
-	fontFamily: FONT_AGATE,
-	fontWeight: 'normal',
-	color: palette.grey650,
-});
+const noMargin = css({ margin: 0 });
 
 export type ContentFurnitureProps = {
 	headline: string | undefined;
@@ -37,8 +45,12 @@ const Field: FunctionComponent<{
 	value: string | undefined;
 }> = ({ label, value }) => (
 	<div css={item}>
-		<h4 css={header}>{label}</h4>
-		<p css={content}>{value}</p>
+		<Typography element="h4" variant="headingLg" cssOverrides={noMargin}>
+			{label}
+		</Typography>
+		<Typography element="p" variant="bodyMd" cssOverrides={noMargin}>
+			{value}
+		</Typography>
 	</div>
 );
 

@@ -1,6 +1,11 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
-import { baseColors, baseSpacing, semanticSizing } from '@guardian/stand';
+import {
+	baseColors,
+	baseSpacing,
+	semanticColors,
+	semanticSizing,
+} from '@guardian/stand';
 import { Button } from '@guardian/stand/Button';
 import type { ButtonTheme } from '@guardian/stand/Button';
 import { componentButtonGroup } from '@guardian/stand/ButtonGroup';
@@ -8,14 +13,22 @@ import { LinkButton } from '@guardian/stand/LinkButton';
 import { from } from '@guardian/stand/utils';
 import type { FunctionComponent } from 'react';
 import { icons } from '../styles/icons';
-import { palette } from '../styles/palette';
 
 const actions = css({
+	position: 'relative',
 	paddingTop: baseSpacing['24Px'],
 	paddingBottom: baseSpacing['24Px'],
 	paddingRight: baseSpacing['24Px'],
 	flexShrink: 0,
-	borderBottom: `1px solid ${palette.thinBorder}`,
+	// Divider inset from both edges of the main area.
+	'&::after': {
+		content: '""',
+		position: 'absolute',
+		left: baseSpacing['24Px'],
+		right: baseSpacing['24Px'],
+		bottom: 0,
+		borderBottom: `${semanticSizing.border.default} solid ${semanticColors.border.weak}`,
+	},
 });
 
 const buttonGroup = css`
