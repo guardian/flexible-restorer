@@ -1,31 +1,70 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import { baseColors, baseSpacing, semanticSizing } from '@guardian/stand';
 import { Button } from '@guardian/stand/Button';
+import type { ButtonTheme } from '@guardian/stand/Button';
+import { componentButtonGroup } from '@guardian/stand/ButtonGroup';
 import { LinkButton } from '@guardian/stand/LinkButton';
+import { from } from '@guardian/stand/utils';
 import type { FunctionComponent } from 'react';
 import { icons } from '../styles/icons';
 import { palette } from '../styles/palette';
 
-// Right-aligned action bar, separated from the article by a thin bottom rule.
 const actions = css({
-	display: 'flex',
-	gap: '1rem',
-	padding: '2% 5%',
-	justifyContent: 'flex-end',
+	paddingTop: baseSpacing['24Px'],
+	paddingBottom: baseSpacing['24Px'],
+	paddingRight: baseSpacing['24Px'],
 	flexShrink: 0,
 	borderBottom: `1px solid ${palette.thinBorder}`,
 });
 
-const restoreIcon = css({
-	marginRight: '5px',
-});
+const buttonGroup = css`
+	display: ${componentButtonGroup.display};
+	flex-direction: ${componentButtonGroup.flexDirection};
+	flex-wrap: ${componentButtonGroup.flexWrap};
+	width: ${componentButtonGroup.width};
+	gap: ${baseSpacing['12Px']};
+	justify-content: flex-end;
+	${from.md} {
+		flex-direction: ${componentButtonGroup.md.flexDirection};
+	}
+`;
 
 // LinkButton renders an <a> (content-box) while Button renders a <button>
-// (border-box), so the shared explicit height makes links taller. Force
-// border-box to match the buttons.
+// (border-box), so the shared explicit height makes links taller.
 const linkButtonBoxSizing = css({
 	boxSizing: 'border-box',
 });
+
+const { teal } = baseColors;
+const border = (color: string): string =>
+	`${semanticSizing.border.default} solid ${color}`;
+
+// Hover/active step down the teal scale, mirroring the default primary blue.
+const buttonTheme: ButtonTheme = {
+	primary: {
+		shared: {
+			backgroundColor: teal[200],
+			border: border(teal[200]),
+			hover: {
+				backgroundColor: teal[100],
+				border: border(teal[100]),
+			},
+			active: {
+				backgroundColor: teal[50],
+				border: border(teal[50]),
+			},
+		},
+	},
+	tertiary: {
+		shared: {
+			color: teal[200],
+			border: border(teal[200]),
+			hover: { border: border(teal[200]) },
+			active: { border: border(teal[200]) },
+		},
+	},
+};
 
 export type ContentActionsProps = {
 	contentId: string;
@@ -48,45 +87,56 @@ export const ContentActions: FunctionComponent<ContentActionsProps> = ({
 	onToggle,
 }) => (
 	<div css={actions} data-testid="snapshot-content-actions">
-		{canRestore && (
-			<Button variant="secondary" size="sm" onPress={onRestore}>
-				<img css={restoreIcon} src={icons.wrenchDisabled} alt="" />
-				Restore
+		<div css={buttonGroup}>
+			{canRestore && (
+				<Button
+					variant="primary"
+					size="sm"
+					theme={buttonTheme}
+					icon={<img src={icons.restorerButton} alt="" />}
+					onPress={onRestore}
+				>
+					Restore
+				</Button>
+			)}
+			<Button
+				variant="tertiary"
+				size="sm"
+				theme={buttonTheme}
+				onPress={onCopy}
+				data-testid="snapshot-content-copy"
+			>
+				{copyLabel}
 			</Button>
-		)}
-		<Button
-			variant="secondary"
-			size="sm"
-			onPress={onCopy}
-			data-testid="snapshot-content-copy"
-		>
-			{copyLabel}
-		</Button>
-		<LinkButton
-			variant="secondary"
-			size="sm"
-			href={`/export/${contentId}/git`}
-			target="_blank"
-			cssOverrides={linkButtonBoxSizing}
-		>
-			Export all as Git Repo
-		</LinkButton>
-		<LinkButton
-			variant="secondary"
-			size="sm"
-			href={`/export/${contentId}/zip`}
-			target="_blank"
-			cssOverrides={linkButtonBoxSizing}
-		>
-			Export all as Zip
-		</LinkButton>
-		<Button
-			variant="secondary"
-			size="sm"
-			onPress={onToggle}
-			data-testid="snapshot-content-toggle"
-		>
-			{toggleLabel}
-		</Button>
+			<LinkButton
+				variant="tertiary"
+				size="sm"
+				theme={buttonTheme}
+				href={`/export/${contentId}/git`}
+				target="_blank"
+				cssOverrides={linkButtonBoxSizing}
+			>
+				Export all as Git Repo
+			</LinkButton>
+			<LinkButton
+				variant="tertiary"
+				size="sm"
+				theme={buttonTheme}
+				href={`/export/${contentId}/zip`}
+				target="_blank"
+				cssOverrides={linkButtonBoxSizing}
+			>
+				Export all as Zip
+			</LinkButton>
+			<Button
+				variant="tertiary"
+				size="sm"
+				theme={buttonTheme}
+				onPress={onToggle}
+				data-testid="snapshot-content-toggle"
+			>
+				{toggleLabel}
+			</Button>
+		</div>
 	</div>
 );
