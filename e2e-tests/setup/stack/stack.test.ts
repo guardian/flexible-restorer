@@ -61,6 +61,7 @@ const diagnostics: StackDiagnostics = {
     log: vi.fn(),
     error: vi.fn(),
     capture: vi.fn(),
+    createExtraLogDirectory: vi.fn(),
     addSecrets: vi.fn(),
     flush: vi.fn(),
 };
