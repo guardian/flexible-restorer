@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-	formatCreatedDate,
 	formatGroupDate,
+	formatLongDateTime,
 	formatSnapshotDateTime,
 	formatUntilDate,
 	formatWorldTimes,
@@ -20,18 +20,13 @@ const at = (
 	seconds = 0,
 ): Date => new Date(year, monthIndex, day, hours, minutes, seconds);
 
-describe('formatCreatedDate', () => {
-	it('splits the date into time, ordinal suffix and month', () => {
-		expect(formatCreatedDate(at(2026, 9, 3, 14, 30, 45))).toEqual({
-			prefix: '14:30:45 on 3',
-			ordinal: 'rd',
-			month: 'October',
-		});
-	});
-
-	it('zero-pads the time components', () => {
-		expect(formatCreatedDate(at(2026, 0, 1, 9, 5, 7)).prefix).toBe(
-			'09:05:07 on 1',
+describe('formatLongDateTime', () => {
+	it('formats as "HH:mm, dd MMMM yyyy" with a 24-hour clock', () => {
+		expect(formatLongDateTime(at(2026, 9, 3, 14, 30, 45))).toBe(
+			'14:30, 03 October 2026',
+		);
+		expect(formatLongDateTime(at(2026, 0, 1, 9, 5, 7))).toBe(
+			'09:05, 01 January 2026',
 		);
 	});
 });

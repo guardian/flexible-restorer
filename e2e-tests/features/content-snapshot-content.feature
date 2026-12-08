@@ -112,9 +112,10 @@ Feature: Review and act on snapshot content in version history
   Scenario: Restore confirmation requires both safety checkboxes
     Given the restore modal is open
     When either required safety checkbox is not selected
-    Then the Restore Version action should be disabled
+    And I click Restore version
+    Then I should see the confirmation error
     When both required safety checkboxes are selected
-    Then the Restore Version action should be enabled
+    Then the confirmation error should not be shown
   # Evidence: public/src/app/templates/restore-list.html#L272-L299 (safety checkboxes & submit ng-disabled)
 
   Scenario: Successful restore redirects back to the selected Composer instance

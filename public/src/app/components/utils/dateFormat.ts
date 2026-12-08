@@ -1,24 +1,8 @@
 import { format, formatDistanceStrict, isSameDay, subDays } from 'date-fns';
 
-type FormattedCreatedDate = {
-	/** e.g. "14:30:45 on 3" */
-	prefix: string;
-	/** Ordinal suffix rendered as a superscript, e.g. "rd". */
-	ordinal: string;
-	month: string;
-};
-
-/**
- * Break the "actual" snapshot date into the parts the sidebar shows (time,
- * day-of-month with a superscript ordinal, then month) so the component can
- * render them as JSX rather than an HTML string.
- */
-const formatCreatedDate = (createdDate: Date): FormattedCreatedDate => ({
-	prefix: format(createdDate, "HH:mm:ss 'on' d"),
-	// `do` yields e.g. "3rd"; strip the digits to leave just the ordinal suffix.
-	ordinal: format(createdDate, 'do').replace(/[0-9]/g, ''),
-	month: format(createdDate, 'MMMM'),
-});
+/** e.g. "14:30, 03 October 2026". */
+const formatLongDateTime = (date: Date): string =>
+	format(date, 'HH:mm, dd MMMM yyyy');
 
 /** e.g. "Until 3 Oct 2026". */
 const formatUntilDate = (date: Date): string =>
@@ -95,11 +79,11 @@ const relativeDate = (createdDate: Date, from: Date = new Date()): string => {
 };
 
 export {
-	formatCreatedDate,
 	formatGroupDate,
+	formatLongDateTime,
 	formatSnapshotDateTime,
 	formatUntilDate,
 	formatWorldTimes,
 	relativeDate,
 };
-export type { FormattedCreatedDate, WorldTime };
+export type { WorldTime };

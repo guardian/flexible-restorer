@@ -106,9 +106,9 @@ async function openModalAndAwaitDestinations(page: Page): Promise<void> {
         page.keyboard.press("Enter"),
     ]);
     await expect(
-        page.getByRole("heading", { name: "To:" }),
+        page.getByRole("radiogroup", { name: "To" }),
     ).toBeVisible({ timeout: DESTINATIONS_LOAD_TIMEOUT });
-    // The destination <ol> is populated with one radio per stack once the
+    // The destination radio group is populated with one radio per stack once the
     // request resolves; wait for the first before any per-row assertions run.
     await expect(
         page
@@ -180,13 +180,13 @@ Then('I should see the "Before you restore" heading', async ({ page }) => {
 });
 
 Then('I should see the "From" and "To" headings', async ({ page }) => {
-    // The modal lays out the source and destination columns under the "From:"
-    // and "To:" headings.
+    // The modal lays out the source and destination columns as groups labelled
+    // "From" and "To".
     await expect(
-        page.getByRole("heading", { name: "From:" }),
+        page.getByRole("group", { name: "From" }),
     ).toBeVisible({ timeout: timeout });
     await expect(
-        page.getByRole("heading", { name: "To:" }),
+        page.getByRole("radiogroup", { name: "To" }),
     ).toBeVisible({ timeout: timeout });
 });
 
@@ -207,11 +207,10 @@ Given("the active snapshot is from a secondary system", async ({ page }) => {
 Then(
     "I should see the source summary indicate that it is from secondary",
     async ({ page }) => {
-        // The modal's source summary renders "Snapshot of revision N taken from
-        // secondary at <date>" when the active snapshot's system is secondary
-        // (the "from secondary" text is only present for secondary sources).
+        // The modal's source summary renders "Revision N snapshot from
+        // secondary:" when the active snapshot's system is secondary.
         await expect(
-            page.getByText(/Snapshot of revision \d+ taken from secondary at/),
+            page.getByText(/Revision \d+ snapshot from secondary:/),
         ).toBeVisible({ timeout: DESTINATIONS_LOAD_TIMEOUT });
     },
 );
@@ -418,11 +417,11 @@ Then(
     "I should see a revision summary that already has content",
     async ({ page }) => {
         // A destination that already has content renders "currently has revision
-        // N, last modified at <date>".
+        // N" followed by "Last revised: <date>".
         await expect(
             page
                 .getByRole("radio", {
-                    name: /currently has revision \d+, last modified at/,
+                    name: /currently has revision \d+.*Last revised:/,
                 })
                 .first(),
         ).toBeVisible({ timeout: timeout });
@@ -600,9 +599,9 @@ When("both safety checkboxes are selected", async ({ page }) => {
 // --- Closing the modal resets the restore form back to its initial state ------
 
 Given("I choose a destination and select the safety checkboxes", async ({ page }) => {
-    await page.getByRole('radio', { name: '✓ Composer (CODE) currently' }).check();
-    await page.getByRole('checkbox', { name: '✓ You are not in content' }).check();
-    await page.getByRole('checkbox', { name: '✓ No one else is in the' }).check();
+    await page.getByRole('radio', { name: 'Composer (CODE) currently' }).check();
+    await page.getByRole('checkbox', { name: 'You are not in content' }).check();
+    await page.getByRole('checkbox', { name: 'No one else is in the' }).check();
 });
 
 When("I close the modal with Cancel", async ({ page }) => {

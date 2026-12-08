@@ -487,12 +487,14 @@ When("either required safety checkbox is not selected", async ({ page }) => {
     await page.getByLabel("You are not in content").check();
 });
 
-Then("the Restore Version action should be disabled", async ({ page }) => {
-    // The submit button is disabled unless both safety checkboxes are
-    // checked, so with only one selected it must be disabled.
+When("I click Restore version", async ({ page }) => {
+    await page.getByRole("button", { name: "Restore version" }).click();
+});
+
+Then("I should see the confirmation error", async ({ page }) => {
     await expect(
-        page.getByRole("button", { name: "Restore Version" }),
-    ).toBeDisabled({ timeout: timeout });
+        page.getByText("Confirm both statements to restore this version"),
+    ).toBeVisible({ timeout: timeout });
 });
 
 When("both required safety checkboxes are selected", async ({ page }) => {
@@ -500,25 +502,23 @@ When("both required safety checkboxes are selected", async ({ page }) => {
     await page.getByLabel("No one else is in the content").check();
 });
 
-Then("the Restore Version action should be enabled", async ({ page }) => {
-    // With a destination selected and both safety checks confirmed, submission is enabled.
+Then("the confirmation error should not be shown", async ({ page }) => {
     await expect(
-        page.getByRole("button", { name: "Restore Version" }),
-    ).toBeEnabled({ timeout: timeout });
+        page.getByText("Confirm both statements to restore this version"),
+    ).toBeHidden({ timeout: timeout });
 });
 
 // --- Successful restore redirects back to the selected Composer instance ------
 
 Given("a destination is selected", async ({ page }) => {
     // Match the primary "Composer (CODE)" destination by its stack name only.
-    // The rest of the radio label ("currently has revision N, last modified at
+    // The rest of the radio label ("currently has revision N", "Last revised:
     // ...") is derived from the mock's changeDetails response, so matching the
     // full string makes the locator brittle: when that text differs (or the
     // destination list renders late under multi-worker load on the shared stack)
     // `.check()` would wait for an exact, actionable match up to the 15-minute
     // test timeout, since no action timeout is configured. The pattern excludes
-    // "Composer-secondary (CODE)" (no "Composer (CODE)" substring) and tolerates
-    // the leading "✓ " decal in the radio's accessible name.
+    // "Composer-secondary (CODE)" (no "Composer (CODE)" substring).
     const destination = page
         .getByRole("radio", { name: /Composer \(CODE\)/ })
         .first();
@@ -534,8 +534,8 @@ Given("a destination is selected", async ({ page }) => {
 When("I submit Restore Version successfully", async ({ page, localStack }) => {
     const contentId = "568c4110e4b0c73bdb0e52df";
 
-    // The Restore Version button only enables once both safety checkboxes are
-    // ticked, so select them first.
+    // The restore only proceeds once both safety checkboxes are ticked, so
+    // select them first.
     await page.getByLabel("You are not in content").check();
     await page.getByLabel("No one else is in the content").check();
 
@@ -544,17 +544,18 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
     // changeDetails calls are discarded).
     await page.request.delete(localStack.mockApiUrl + "/__admin/requests");
 
-    // On success useRestoreForm sets `window.location.href` to the destination
-    // Composer content URL. That host redirects to Google auth, so intercept the
-    // navigation, record the requested URL, and abort it — the redirect step
-    // asserts on the captured URL rather than following it.
+    // On success useRestoreForm opens the destination Composer content URL in a
+    // new tab. That host redirects to Google auth, so intercept the navigation
+    // at the context level (covering the new tab), record the requested URL,
+    // and abort it — the redirect step asserts on the captured URL rather than
+    // following it.
     capturedRedirectUrl = undefined;
-    await page.route("https://composer.code.dev-gutools.co.uk/**", async (route) => {
+    await page.context().route("https://composer.code.dev-gutools.co.uk/**", async (route) => {
         capturedRedirectUrl = route.request().url();
         await route.abort();
     });
 
-    const restoreButton = page.getByRole("button", { name: "Restore Version" });
+    const restoreButton = page.getByRole("button", { name: "Restore version" });
     await expect(restoreButton).toBeEnabled({ timeout: timeout });
     await restoreButton.click();
 

@@ -103,12 +103,13 @@ Feature: Restore a selected snapshot from the restore modal
   # Evidence: public/src/app/services/RestoreService.js#L38-L49 (getDestinations)
   # Evidence: public/src/app/templates/restore-list.html#L246-L262 (destination list)
 
-  Scenario: The Restore Version action stays disabled until both safety checks are confirmed
+  Scenario: Restoring asks me to confirm both safety checks
     Given the restore modal is open
     When either safety checkbox is not selected
-    Then the Restore Version action should be disabled
+    And I click Restore version
+    Then I should see the confirmation error
     When both safety checkboxes are selected
-    Then the Restore Version action should be enabled
+    Then the confirmation error should not be shown
   # Evidence: public/src/app/templates/restore-list.html#L272-L299 (safety checkboxes & submit ng-disabled)
 
   Scenario: Closing the modal resets the restore form back to its initial state
