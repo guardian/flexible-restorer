@@ -156,16 +156,11 @@ async function cleanupLocalStack(
     resources: ReturnType<typeof createStackResourceTracker>,
     diagnostics: StackDiagnostics,
 ): Promise<void> {
-    const { containers, network } = resources.getOwnedResources();
-    const { step, run } = createCleanupTaskRunner(diagnostics);
+    const { step, run, ownedResourceSteps } = createCleanupTaskRunner(diagnostics);
     try {
         if (diagnostics.live) console.log();
         const failures = await run([sequence("Cleanup", [
-            {
-                ...parallel("Stop containers", containers.map(({ name, stop }) => step(`stop:${name}`, stop))),
-                enabled: containers.length > 0
-            },
-            { ...step("remove:network", async () => network?.stop()), enabled: network !== undefined },
+            ...ownedResourceSteps(resources),
             step("remove:metadata", async () => clearSharedStackInfo(projectRoot, diagnostics.runId)),
         ])], {});
         if (failures > 0) throw new Error(`Stack cleanup failed. See ${diagnostics.directory}/stack.log`);
