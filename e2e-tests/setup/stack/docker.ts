@@ -98,6 +98,12 @@ export async function buildStackImages(
         }),
     ]);
 
+    if (mockApi.status === "rejected" && nginx.status === "rejected") {
+        throw new AggregateError(
+            [mockApi.reason, nginx.reason],
+            "Both E2E image builds failed: mock-api and nginx",
+        );
+    }
     if (mockApi.status === "rejected") throw mockApi.reason;
     if (nginx.status === "rejected") throw nginx.reason;
     return { mockApi: mockApi.value, nginx: nginx.value };
