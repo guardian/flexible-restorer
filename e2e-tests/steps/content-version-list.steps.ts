@@ -277,7 +277,10 @@ Given("version history data contains a snapshot with comments disabled", async (
         timeout: loadTimeout,
     });
 });
-Then("I should not see a comments indicator", async ({ page }) => {
+Then("I should see the comments off indicator", async ({ page }) => {
+    await expect(page.getByText("Comments off", { exact: true }).first()).toBeVisible({ timeout });
+});
+Then("I should not see the comments on indicator", async ({ page }) => {
     await expect(page.locator('[data-testid="snapshot-list-item"]').first()).toBeVisible({ timeout });
     await expect(page.getByText("Comments on", { exact: true })).toHaveCount(0);
 });
