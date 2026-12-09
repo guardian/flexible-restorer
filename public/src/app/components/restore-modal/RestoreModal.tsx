@@ -26,8 +26,6 @@ const LOADING_BAR = '#898984';
 
 const modalTheme: ModalTheme = {
 	modal: {
-		// Stand has no 654px token.
-		width: '654px',
 		maxWidth: '90svw',
 		padding: {
 			top: semanticSpacing.stackMd,
@@ -80,7 +78,7 @@ const labelTypography = css({
 
 const fromToCss = css({
 	display: 'grid',
-	gridTemplateColumns: '1fr auto 1fr',
+	gridTemplateColumns: '1fr auto 1.7fr',
 	columnGap: semanticSpacing.stackMd,
 	paddingBottom: semanticSpacing.stackMd,
 	marginBottom: semanticSpacing.stackMd,
@@ -103,6 +101,13 @@ const sourceCss = css({
 const arrowCss = css({ alignSelf: 'start' });
 
 const lineCss = css({ display: 'block' });
+
+// Stand styles the radio indicator via `[data-selected] :first-of-type`, which also
+// matches our elements; the `important` outranks that selector.
+const radioDescriptionCss = css({
+	border: 'none !important',
+	outline: 'none !important',
+});
 
 // --- loading bars ---
 const stretchdelay = keyframes({
@@ -144,19 +149,24 @@ const DestinationDescription: FunctionComponent<{
 	switch (change.kind) {
 		case 'revision':
 			return (
-				<span>
-					<span css={lineCss}>
+				<span css={radioDescriptionCss}>
+					<span css={[radioDescriptionCss, lineCss]}>
 						{displayName} currently has revision {change.revisionId}
 					</span>
-					<span css={lineCss}>
-						Last revised: <strong>{change.date}</strong>
+					<span css={[radioDescriptionCss, lineCss]}>
+						Last revised:{' '}
+						<strong css={radioDescriptionCss}>{change.date}</strong>
 					</span>
 				</span>
 			);
 		case 'not-on-instance':
-			return <span>{displayName} content not on this instance</span>;
+			return (
+				<span css={radioDescriptionCss}>
+					{displayName} content not on this instance
+				</span>
+			);
 		case 'none':
-			return <span>{displayName}</span>;
+			return <span css={radioDescriptionCss}>{displayName}</span>;
 	}
 };
 
