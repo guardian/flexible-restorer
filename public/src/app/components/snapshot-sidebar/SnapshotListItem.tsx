@@ -112,6 +112,20 @@ export type SnapshotListItemProps = {
 	onSelect: () => void;
 };
 
+const WorldTimes: FunctionComponent<{
+	date: SnapshotIdViewModel['createdDate'];
+}> = ({ date }) =>
+	formatWorldTimes(date).map(({ region, time }) => (
+		<Typography
+			key={region}
+			variant="bodyXs"
+			theme={worldTimeTextTheme}
+			cssOverrides={worldTimeLine}
+		>
+			{region}: {time}
+		</Typography>
+	));
+
 const snapshotReasonLabel = (snapshotReason: string) => {
 	if (snapshotReason === 'Published') {
 		return 'Published snapshot';
@@ -153,18 +167,7 @@ export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
 						theme={worldTimeTooltipTheme}
 						icon="info_i"
 					>
-						{formatWorldTimes(snapshot.createdDate).map(
-							({ region, time }) => (
-								<Typography
-									key={region}
-									variant="bodyXs"
-									theme={worldTimeTextTheme}
-									cssOverrides={worldTimeLine}
-								>
-									{region}: {time}
-								</Typography>
-							),
-						)}
+						<WorldTimes date={snapshot.createdDate} />
 					</Tooltip>
 				</h6>
 				<Typography
