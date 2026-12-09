@@ -1,5 +1,5 @@
 import { setImmediate } from "node:timers/promises";
-import type { StackDiagnostics } from "@guardian/end-to-end-testing";
+import type { StackDiagnostics, StackResourceTracker } from "@guardian/end-to-end-testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startLocalStack, stopLocalStack } from "./index";
 
@@ -9,8 +9,6 @@ const mocks = vi.hoisted(() => ({
     startRestorer: vi.fn(),
     startNginx: vi.fn(),
     startLocalStack: vi.fn(),
-    listContainers: vi.fn(),
-    getContainer: vi.fn(),
     removeFailedContainer: vi.fn(),
     writeMetadata: vi.fn(),
     clearMetadata: vi.fn(),
@@ -18,21 +16,17 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("testcontainers", () => ({
     Network: class { start = mocks.startNetwork; },
-    getContainerRuntimeClient: async () => ({
-        container: {
-            dockerode: {
-                listContainers: mocks.listContainers,
-                getContainer: mocks.getContainer,
-            }
-        },
-    }),
+}));
+
+vi.mock("@guardian/end-to-end-testing", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@guardian/end-to-end-testing")>(),
+    createTrackedContainerStarter: (resources: StackResourceTracker) =>
+        (name: string, container: { start(): Promise<{ stop(): Promise<unknown> }> }) =>
+            resources.startContainer(name, () => container.start(), mocks.removeFailedContainer),
 }));
 
 vi.mock("./containers", () => {
-    const container = (start: typeof mocks.startMock) => () => ({
-        withLogConsumer: vi.fn(),
-        withLabels: (labels: Record<string, string>) => ({ start: () => start(labels) }),
-    });
+    const container = (start: typeof mocks.startMock) => () => ({ start });
     return {
         MOCK_API_PORT: 8080,
         localStackContainer: container(mocks.startLocalStack),
@@ -81,8 +75,6 @@ beforeEach(() => {
     mocks.startRestorer.mockResolvedValue({ stop: stopRestorer });
     mocks.startMock.mockResolvedValue({ stop: stopMock, getHost: () => "localhost", getMappedPort: () => 8080 });
     mocks.startNginx.mockResolvedValue({ stop: stopNginx, getHost: () => "localhost", getMappedPort: () => 9000 });
-    mocks.listContainers.mockResolvedValue([]);
-    mocks.getContainer.mockReturnValue({ remove: mocks.removeFailedContainer });
     vi.stubEnv("TESTCONTAINERS_HOST_OVERRIDE", "localhost");
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, {
         status: 302,
@@ -101,7 +93,6 @@ describe("Restorer stack", () => {
         const failure = new Error("application failed readiness");
         mocks.startMock.mockReturnValue(lateStart.promise);
         mocks.startRestorer.mockRejectedValue(failure);
-        mocks.listContainers.mockResolvedValue([{ Id: "failed" }]);
         mocks.removeFailedContainer.mockRejectedValue(new Error("cleanup also failed"));
 
         const result = start().catch((error: unknown) => error);
@@ -110,18 +101,13 @@ describe("Restorer stack", () => {
 
         expect(mocks.startMock).toHaveBeenCalledOnce();
         expect(mocks.startRestorer).toHaveBeenCalledOnce();
-        expect(mocks.listContainers).not.toHaveBeenCalled();
+        expect(mocks.removeFailedContainer).not.toHaveBeenCalled();
         expect(stopNetwork).not.toHaveBeenCalled();
 
         lateStart.resolve({ stop: stopMock });
 
         expect(await result).toBe(failure);
-        const [[labels]] = mocks.startRestorer.mock.calls;
-        const label = Object.entries(labels).map(([key, value]) => `${key}=${value}`);
-        expect(label).toEqual([expect.stringMatching(/^[^=]+=\S+$/)]);
-        expect(mocks.listContainers).toHaveBeenCalledExactlyOnceWith({ all: true, filters: { label } });
-        expect(mocks.getContainer).toHaveBeenCalledExactlyOnceWith("failed");
-        expect(mocks.removeFailedContainer).toHaveBeenCalledExactlyOnceWith({ force: true, v: true });
+        expect(mocks.removeFailedContainer).toHaveBeenCalledOnce();
         expect(stopMock).toHaveBeenCalledOnce();
         expect(stopNetwork).toHaveBeenCalledOnce();
         expect(mocks.startNginx).not.toHaveBeenCalled();

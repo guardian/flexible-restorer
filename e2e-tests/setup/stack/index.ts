@@ -1,9 +1,8 @@
-import { randomUUID } from "node:crypto";
 import {
     createCleanupTaskRunner, createStackDiagnostics, createStackResourceTracker,
-    createStartupTaskRunner, parallel, sequence, type StackDiagnostics,
+    createStartupTaskRunner, createTrackedContainerStarter, parallel, sequence, type StackDiagnostics,
 } from "@guardian/end-to-end-testing";
-import { getContainerRuntimeClient, Network, type GenericContainer, type StartedNetwork, type StartedTestContainer } from "testcontainers";
+import { Network, type StartedNetwork, type StartedTestContainer } from "testcontainers";
 import { E2E_LOG_ROOT } from "../constants";
 import { generatePanDomainKeys } from "../pan-domain-keys";
 import { clearSharedStackInfo, writeSharedStackInfo } from "../shared-stack";
@@ -45,6 +44,7 @@ export async function startLocalStack(
     const diagnostics = options.diagnostics ?? createStackDiagnostics(E2E_LOG_ROOT);
     const resources = createStackResourceTracker();
     const startup = new AbortController();
+    const startContainer = createTrackedContainerStarter(resources, diagnostics, startup.signal);
     const shutdown = options.signal;
     const onAbort = () => startup.abort(shutdown?.reason);
     const { step, run } = createStartupTaskRunner<StartupContext>(diagnostics, startup);
@@ -61,20 +61,6 @@ export async function startLocalStack(
     const containerContext = (ctx: StartupContext) => ({
         network: requireStartupValue(ctx.network, "network"),
     });
-    const startContainer = (name: string, container: GenericContainer) => {
-        const label = "com.gu.restorer.e2e-start";
-        const attempt = randomUUID();
-        container.withLogConsumer((stream) => diagnostics.capture("containers", name, stream));
-        return resources.startContainer(name, () => container.withLabels({ [label]: attempt }).start(), async () => {
-            const { dockerode } = (await getContainerRuntimeClient()).container;
-            const matches = await dockerode.listContainers({ all: true, filters: { label: [`${label}=${attempt}`] } });
-            for (const match of matches) {
-                await dockerode.getContainer(match.Id).remove({ force: true, v: true }).catch((error: unknown) => {
-                    if (!(error instanceof Error && "statusCode" in error && error.statusCode === 404)) throw error;
-                });
-            }
-        });
-    };
 
     let cleanup: Promise<void> | undefined;
     const stop = () => cleanup ??= cleanupLocalStack(projectRoot, resources, diagnostics);
