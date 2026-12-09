@@ -666,7 +666,7 @@ Then(
         // ErrorModal displays the error held in the Redux viewer slice.
         const errorModal = errorModalLocator(page);
         await expect(errorModal).toBeVisible({ timeout: timeout });
-        await expect(errorModal).toContainText("Ooops, something went wrong");
+        await expect(errorModal).toContainText("There was a problem");
     },
 );
 
