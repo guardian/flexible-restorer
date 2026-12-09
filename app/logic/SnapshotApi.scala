@@ -64,7 +64,7 @@ class SnapshotApi(s3Client: S3Client) extends Loggable {
 
   private def listSnapshots(bucket: String, id: String): List[SnapshotId] = {
     logger.info(s"Looking for snapshots of $id in $bucket")
-    val request = ListObjectsRequest.builder().bucket(bucket).prefix(id).build()
+    val request = ListObjectsRequest.builder().bucket(bucket).prefix(s"$id/").build()
     val listing: ListObjectsResponse = s3Client.listObjects(request)
 
     val objectKeys = listing.contents().asScala.map(_.key()).toList
