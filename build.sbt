@@ -23,7 +23,9 @@ lazy val mainProject = project.in(file("."))
     routesGenerator := InjectedRoutesGenerator,
     Universal / packageName := s"editorial-tools:flexible:${name.value}",
     Compile / doc / sources := Seq.empty,
-    Compile / packageDoc / publishArtifact := false
+    Compile / packageDoc / publishArtifact := false,
+    // ECS bind mounts are root-owned unless the image declares a matching VOLUME
+    dockerExposedVolumes := Seq("/tmp")
   )
 
 Debian / serverLoading := Some(ServerLoader.Systemd)
