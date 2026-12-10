@@ -39,11 +39,11 @@ class Application(
   ).toString()
 
 
-  def index = AuthAction {
+  def index = AuthAction { implicit request: RequestHeader =>
     Ok(views.html.main("Composer Restorer", clientConfig, config.googleTrackingId, viteManifest))
   }
 
-  def versionIndex(contentId: String) = AuthAction {
+  def versionIndex(contentId: String) = AuthAction { implicit request: RequestHeader =>
     Ok(views.html.main(s"Composer Restorer - Versions of $contentId", clientConfig, config.googleTrackingId, viteManifest))
   }
 
