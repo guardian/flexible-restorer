@@ -28,7 +28,7 @@ class Restore(
   override val panDomainSettings: PanDomainAuthSettingsRefresher
 ) extends BaseController with PanDomainAuthActions with Loggable {
 
-  def userFromPandaUser(user: PandaUser) = User(user.firstName, user.lastName, user.email)
+  def userFromPandaUser(user: PandaUser) = User(email = user.email, firstName = user.firstName, lastName = user.lastName)
 
   def restore(sourceId: String, contentId: String, timestamp: String, destinationId: String) = AuthAction.async { request =>
     if (!permissions.hasPermission(Permissions.RestoreContent, request.user.email)) {
