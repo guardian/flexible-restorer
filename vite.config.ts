@@ -63,7 +63,7 @@ export default defineConfig(({ command }) => ({
       // it in manifest.json for the Play template to resolve.
       input: {
         main: path.resolve(__dirname, 'public/src/app/main.tsx'),
-        favicon: path.resolve(__dirname, 'public/images/fav-versions-32.png'),
+        favicon: path.resolve(__dirname, 'public/images/Restorer-favicon.png'),
       },
       output: {
         // Split vendor code into stable, long-term-cacheable chunks so app

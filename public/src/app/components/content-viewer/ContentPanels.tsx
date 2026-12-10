@@ -18,6 +18,14 @@ const container = (showJson: boolean) =>
 		transform: showJson ? 'translateX(-50%)' : 'translateX(0)',
 	});
 
+// `clip` (unlike `hidden`) isn't a scroll container, so focusing content can't
+// scroll the track sideways and offset the translateX slide.
+const clipper = css({
+	display: 'flex',
+	flexGrow: 1,
+	overflowX: 'clip',
+});
+
 const htmlItem = css({
 	boxSizing: 'border-box',
 	width: '50%',
@@ -49,18 +57,20 @@ export const ContentPanels: FunctionComponent<ContentPanelsProps> = ({
 	json,
 	isShowingJSON,
 }) => (
-	<div
-		css={container(isShowingJSON)}
-		data-testid="snapshot-content-container"
-		data-show-json={isShowingJSON}
-	>
-		<div css={htmlItem}>
-			<ArticleBody elements={elements} />
-		</div>
-		<div css={jsonItem}>
-			<pre>
-				<code>{json}</code>
-			</pre>
+	<div css={clipper}>
+		<div
+			css={container(isShowingJSON)}
+			data-testid="snapshot-content-container"
+			data-show-json={isShowingJSON}
+		>
+			<div css={htmlItem}>
+				<ArticleBody elements={elements} />
+			</div>
+			<div css={jsonItem}>
+				<pre>
+					<code>{json}</code>
+				</pre>
+			</div>
 		</div>
 	</div>
 );

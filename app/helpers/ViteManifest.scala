@@ -152,5 +152,5 @@ object ViteManifest {
   private val EntryKey = "public/src/app/main.tsx"
 
   // The favicon rollup input in vite.config.ts, keyed relative to project root.
-  private val FaviconKey = "public/images/fav-versions-32.png"
+  private val FaviconKey = "public/images/Restorer-favicon.png"
 }

@@ -1,182 +1,110 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import {
+	baseColors,
+	baseSpacing,
+	semanticColors,
+	semanticSpacing,
+} from '@guardian/stand';
+import { Badge } from '@guardian/stand/Badge';
+import { Icon } from '@guardian/stand/Icon';
+import { TableCell, TableRow } from '@guardian/stand/Table';
+import { Tooltip } from '@guardian/stand/Tooltip';
+import { Typography } from '@guardian/stand/Typography';
 import type { FunctionComponent } from 'react';
 import type { SnapshotIdViewModel } from '../models/snapshotId';
-import { icons } from '../styles/icons';
 import { palette } from '../styles/palette';
-import { formatCreatedDate, relativeDate } from '../utils/dateFormat';
+import {
+	formatSnapshotDateTime,
+	formatUntilDate,
+	formatWorldTimes,
+	relativeDate,
+} from '../utils/dateFormat';
+import { UserBadge } from './UserBadge';
 
-const item = (isActive: boolean, isLaunch = false) =>
+const item = (isActive: boolean) =>
 	css({
 		position: 'relative',
-		overflow: isActive ? 'visible' : 'hidden',
-		minHeight: '60px',
-		display: 'flex',
-		flexDirection: 'row',
-		background: isActive ? palette.boxTertiary : palette.boxPrimary,
-		// Launch snapshots gain a 2px border to stand out.
-		border: isLaunch ? `2px solid ${palette.grey500}` : undefined,
-		transition: 'background-color .2s ease-in-out',
-		// Hover overlay (only when not active). Content sits at z-index 2 above it.
-		'&::before': {
-			content: '" "',
-			display: isActive ? 'none' : 'inline-block',
-			position: 'absolute',
-			top: 0,
-			left: 0,
-			width: '100%',
-			height: '100%',
-			background: palette.grey500,
-			opacity: 0,
-			transition: 'transform .2s ease-in-out, opacity .2s ease-in',
-			zIndex: 1,
-		},
-		'&:hover': isActive
-			? undefined
-			: {
-					color: 'white',
-					'&::before': { opacity: 1 },
-				},
+		alignItems: 'stretch',
+		cursor: 'pointer',
+		...(!isActive && {
+			'&[data-hovered]': {
+				backgroundColor: semanticColors.fill.weakHover,
+			},
+		}),
+		...(isActive && {
+			backgroundColor: baseColors.teal[900],
+			'&[data-hovered]': {
+				backgroundColor: baseColors.teal[900],
+			},
+		}),
 	});
 
-const itemIndex = (isActive: boolean) =>
-	css({
-		boxSizing: 'border-box',
-		flexBasis: '46px',
-		maxWidth: '46px',
-		padding: '5px',
-		paddingTop: '10px',
-		textAlign: 'center',
-		fontFamily: '"Guardian Agate Sans"',
-		fontWeight: 'normal',
-		fontSize: '13px',
-		marginBottom: 0,
-		position: 'relative',
-		zIndex: 2,
-		borderRight: `2px solid ${palette.grey400}`,
-		'&::before': isActive
-			? {
-					content: '" "',
-					display: 'inline-block',
-					position: 'absolute',
-					top: 0,
-					left: '-5px',
-					width: '5px',
-					height: '100%',
-					backgroundColor: palette.active,
-				}
-			: undefined,
-	});
+// A 1px line on the right edge, inset so it doesn't touch the row's top and bottom.
+const columnDivider = css({
+	background: `linear-gradient(${palette.grey400}, ${palette.grey400}) right center / 1px 80% no-repeat`,
+});
+
+const itemIndex = css({ textAlign: 'center' });
 
 const itemContent = css({
-	padding: '10px 15px',
-	flexBasis: '165px',
-	fontWeight: 500,
-	zIndex: 2,
-	borderRight: `1px solid ${palette.grey400}`,
-	cursor: 'pointer',
-	h6: { margin: 0 },
-});
-
-// Individual date and reason rows inside the item content.
-const itemActualDate = css({
-	fontFamily: '"Guardian Agate Sans"',
-	fontWeight: 'bold',
-	fontSize: '16px',
-	margin: 0,
-});
-
-const itemRelativeDate = css({
-	fontFamily: '"Guardian Agate Sans"',
-	fontWeight: 'normal',
-	fontSize: '13px',
-	margin: 0,
-});
-
-const itemReason = css({
-	fontFamily: '"Guardian Agate Sans"',
-	fontWeight: 'normal',
-	fontSize: '13px',
-	margin: 0,
-});
-
-// Launch reasons are rendered bold and larger.
-const highlightLaunch = css({ fontWeight: 'bold', fontSize: '15px' });
-
-const itemInformation = css({
 	display: 'flex',
-	justifyContent: 'flex-end',
-	flexGrow: 3,
+	flexDirection: 'column',
+	gap: semanticSpacing.stackXxs,
 });
 
-const itemStatus = (isLaunch = false) =>
-	css({
-		flexGrow: 3,
-		fontSize: 'small',
-		fontFamily: '"Guardian Agate Sans"',
-		zIndex: 2,
-		cursor: 'pointer',
-		// Launch snapshots show a faded rocket in the top-right of the row,
-		// positioned against the relatively-positioned item.
-		'&::after': isLaunch
-			? {
-					content: '"\uD83D\uDE80"',
-					display: 'block',
-					position: 'absolute',
-					top: '5px',
-					right: '5px',
-					fontSize: '150%',
-					opacity: 0.6,
-					filter: 'grayscale(100%)',
-				}
-			: undefined,
-	});
+// Individual date and reason lines; reset the browser's h6 font and margins.
+const itemLine = css({ margin: 0, font: 'inherit' });
 
-const statusLeft = css({
-	float: 'left',
-	height: '3.1em',
-	padding: '10px 5px',
+const itemMetaLine = css({ margin: 0 });
+
+const itemActualDate = css({
+	display: 'flex',
+	alignItems: 'center',
+	gap: semanticSpacing.stackXxs,
+	fontWeight: 'bold',
 });
 
-const statusRight = css({
-	float: 'right',
-	width: '45%',
-	height: '3.1em',
-	padding: '10px 5px',
-	borderLeft: `1px solid ${palette.grey400}`,
+const worldTimeLine = css({ display: 'block', whiteSpace: 'nowrap' });
+
+// Applies to the "?" trigger, the popup and its arrow.
+const worldTimeTooltipTheme = {
+	shared: {
+		backgroundColor: semanticColors.bg.raisedLevel2Inverse,
+		color: semanticColors.text.strongerInverse,
+	},
+};
+const worldTimeTextTheme = { color: semanticColors.text.strongerInverse };
+
+// Stand's xs badge defaults to 1px top / 3px bottom padding, which sits the label off-centre.
+const badgeTheme = { size: { xs: { padding: { top: '3px' } } } };
+
+// Keep the badge at its content width inside the column's flex layout.
+const reasonBadge = css({ alignSelf: 'flex-start' });
+
+const itemStates = css({
+	display: 'flex',
+	flexDirection: 'column',
+	alignItems: 'flex-start',
+	gap: semanticSpacing.stackXxs,
+	fontSize: 'small',
+	padding: `${baseSpacing['12Px']} ${baseSpacing['8Px']}`,
 });
 
-const legallySensitive = css({
-	padding: 0,
-	textAlign: 'center',
-	height: '15px',
-	marginBottom: '5px',
-	width: '17px',
-	// Quote the url: Vite inlines SVGs as data URIs containing literal single
-	// quotes, which are invalid in an unquoted url().
-	background: `url("${icons.legallySensitive}") center center no-repeat`,
+const stateBadge = css({ gap: baseSpacing['4Rem'], whiteSpace: 'nowrap' });
+
+const statusWithDate = css({
+	display: 'flex',
+	flexDirection: 'column',
+	alignItems: 'flex-start',
+	gap: semanticSpacing.stackXxs,
 });
 
-const commentsOn = css({ width: '32px' });
-const commentsOff = css({ width: '36px' });
-
-const commentsImage = (on: boolean) =>
-	css({
-		padding: 0,
-		float: 'left',
-		textAlign: 'center',
-		height: '15px',
-		width: '16px',
-		background: `url("${on ? icons.commentsOn : icons.commentsOff}") center center no-repeat`,
-	});
-
-const commentsText = css({
-	float: 'right',
-	fontSize: '12px',
-	textTransform: 'uppercase',
-});
+const statusDate = css({ margin: 0, whiteSpace: 'nowrap' });
 
 export type SnapshotListItemProps = {
+	/** Unique table row id. */
+	id: string;
 	snapshot: SnapshotIdViewModel;
 	/** Fallback revision number: total list length minus the item's index. */
 	fallbackRevision: number;
@@ -184,83 +112,210 @@ export type SnapshotListItemProps = {
 	onSelect: () => void;
 };
 
+const WorldTimes: FunctionComponent<{
+	date: SnapshotIdViewModel['createdDate'];
+}> = ({ date }) =>
+	formatWorldTimes(date).map(({ region, time }) => (
+		<Typography
+			key={region}
+			variant="bodyXs"
+			theme={worldTimeTextTheme}
+			cssOverrides={worldTimeLine}
+		>
+			{region}: {time}
+		</Typography>
+	));
+
+const snapshotReasonLabel = (snapshotReason: string) => {
+	if (snapshotReason === 'Published') {
+		return 'Published snapshot';
+	}
+	return snapshotReason;
+};
+
 /**
  * A single snapshot row: revision index, snapshot date, last modifier, reason,
  * and status (legally sensitive / comments / published state).
  */
 export const SnapshotListItem: FunctionComponent<SnapshotListItemProps> = ({
+	id,
 	snapshot,
 	fallbackRevision,
 	isActive,
 	onSelect,
 }) => {
-	const { comments } = snapshot;
-	const showCommentsOff = comments.defined !== undefined && !comments.on;
-	const createdDate = formatCreatedDate(snapshot.createdDate);
+	const { comments, publication, lastModifiedBy } = snapshot;
 
 	return (
-		<li
+		<TableRow
+			id={id}
 			data-testid="snapshot-list-item"
 			data-active={isActive}
 			data-launch={snapshot.becauseOfLaunch}
-			css={item(isActive, snapshot.becauseOfLaunch)}
+			onAction={onSelect}
+			cssOverrides={item(isActive)}
 		>
-			<div css={itemIndex(isActive)}>
+			<TableCell cssOverrides={[itemIndex, columnDivider]}>
 				{snapshot.revisionId ?? fallbackRevision}
-			</div>
+			</TableCell>
 
-			<div css={itemContent} onClick={onSelect}>
-				<h6 css={itemActualDate}>
-					{createdDate.prefix}
-					<sup>{createdDate.ordinal}</sup> {createdDate.month}
+			<TableCell cssOverrides={[itemContent, columnDivider]}>
+				<h6 css={[itemLine, itemActualDate]}>
+					<span>{formatSnapshotDateTime(snapshot.createdDate)}</span>
+					<Tooltip
+						placement="top"
+						theme={worldTimeTooltipTheme}
+						icon="info_i"
+					>
+						<WorldTimes date={snapshot.createdDate} />
+					</Tooltip>
 				</h6>
-				<h6 css={itemRelativeDate}>
-					{relativeDate(snapshot.createdDate)} ago
-				</h6>
-				<h6 css={itemReason}>Last modified by: {snapshot.userEmail}</h6>
-				<h6
-					css={[
-						itemReason,
-						snapshot.becauseOfLaunch && highlightLaunch,
-					]}
+				<Typography
+					element="h6"
+					variant="bodyXs"
+					cssOverrides={itemMetaLine}
 				>
-					{snapshot.snapshotReason}
-				</h6>
-			</div>
-
-			<div css={itemInformation}>
-				<div
-					css={itemStatus(snapshot.becauseOfLaunch)}
-					onClick={onSelect}
+					Updated {relativeDate(snapshot.createdDate)} ago
+				</Typography>
+				<Typography
+					element="h6"
+					variant="bodyXs"
+					cssOverrides={itemMetaLine}
 				>
-					<div css={statusLeft}>
-						{snapshot.legallySensitive && (
-							<div
-								data-testid="legally-sensitive"
-								css={legallySensitive}
-							/>
-						)}
-
-						{comments.on && (
-							<div css={commentsOn}>
-								<div css={commentsImage(true)} />
-								<div css={commentsText}>on</div>
-							</div>
-						)}
-
-						{showCommentsOff && (
-							<div css={commentsOff}>
-								<div css={commentsImage(false)} />
-								<div css={commentsText}>off</div>
-							</div>
-						)}
-					</div>
-
-					{snapshot.publishedState && (
-						<div css={statusRight}>{snapshot.publishedState}</div>
+					Last modified:{' '}
+					{lastModifiedBy ? (
+						<UserBadge name={lastModifiedBy.name}>
+							{lastModifiedBy.email ?? 'No email address'}
+						</UserBadge>
+					) : (
+						'-'
 					)}
-				</div>
-			</div>
-		</li>
+				</Typography>
+				{snapshot.snapshotReason && (
+					<Badge
+						color="grey"
+						weight="light"
+						size="xs"
+						theme={badgeTheme}
+						cssOverrides={reasonBadge}
+					>
+						{snapshotReasonLabel(snapshot.snapshotReason)}
+					</Badge>
+				)}
+			</TableCell>
+
+			<TableCell cssOverrides={[itemStates, columnDivider]}>
+				{snapshot.legallySensitive && (
+					<Badge
+						color="yellow"
+						weight="light"
+						size="xs"
+						theme={badgeTheme}
+						cssOverrides={stateBadge}
+					>
+						<Icon symbol="gavel" size="xs" />
+						<span>Legally sensitive</span>
+					</Badge>
+				)}
+
+				{comments.defined &&
+					(comments.on ? (
+						<Badge
+							color="grey"
+							weight="light"
+							size="xs"
+							theme={badgeTheme}
+							cssOverrides={stateBadge}
+						>
+							<Icon symbol="mode_comment" size="xs" />
+							<span>Comments on</span>
+						</Badge>
+					) : (
+						<Badge
+							color="grey"
+							weight="light"
+							size="xs"
+							theme={badgeTheme}
+							cssOverrides={stateBadge}
+						>
+							<Icon symbol="mode_comment" size="xs" />
+							<span>Comments off</span>
+						</Badge>
+					))}
+			</TableCell>
+
+			<TableCell cssOverrides={itemStates}>
+				{snapshot.becauseOfLaunch && (
+					<Badge
+						color="green"
+						weight="light"
+						size="xs"
+						theme={badgeTheme}
+						cssOverrides={stateBadge}
+					>
+						<Icon symbol="rocket_launch" size="xs" />
+						<span>Launched</span>
+					</Badge>
+				)}
+
+				{publication.published && (
+					<Badge
+						color="green"
+						weight="light"
+						size="xs"
+						theme={badgeTheme}
+						cssOverrides={stateBadge}
+					>
+						Published
+					</Badge>
+				)}
+
+				{publication.takenDown && (
+					<Badge
+						color="red"
+						weight="light"
+						size="xs"
+						theme={badgeTheme}
+						cssOverrides={stateBadge}
+					>
+						Taken down
+					</Badge>
+				)}
+
+				{publication.scheduledLaunchDate && (
+					<div css={statusWithDate}>
+						<Badge
+							color="grey"
+							weight="light"
+							size="xs"
+							theme={badgeTheme}
+							cssOverrides={stateBadge}
+						>
+							Scheduled
+						</Badge>
+						<Typography variant="bodyXs" cssOverrides={statusDate}>
+							{formatUntilDate(publication.scheduledLaunchDate)}
+						</Typography>
+					</div>
+				)}
+
+				{publication.embargoedUntil && (
+					<div css={statusWithDate}>
+						<Badge
+							color="yellow"
+							weight="light"
+							size="xs"
+							theme={badgeTheme}
+							cssOverrides={stateBadge}
+						>
+							Embargoed
+						</Badge>
+						<Typography variant="bodyXs" cssOverrides={statusDate}>
+							{formatUntilDate(publication.embargoedUntil)}
+						</Typography>
+					</div>
+				)}
+			</TableCell>
+		</TableRow>
 	);
 };

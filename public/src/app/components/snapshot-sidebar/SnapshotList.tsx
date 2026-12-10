@@ -1,25 +1,22 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
+import { TableCell, TableRow } from '@guardian/stand/Table';
+import { isSameDay } from 'date-fns';
 import type { FunctionComponent } from 'react';
 import { Fragment } from 'react';
 import type { SnapshotIdViewModel } from '../models/snapshotId';
-import { deltaFrom } from '../models/snapshotId';
 import { palette } from '../styles/palette';
-import { DeltaRow } from './DeltaRow';
+import { formatGroupDate } from '../utils/dateFormat';
+import { DateGroupRow } from './DateGroupRow';
 import { SnapshotListItem } from './SnapshotListItem';
-
-// --- list ---
-const list = css({
-	marginTop: '5px',
-	paddingLeft: 0,
-	li: { listStyle: 'none' },
-});
+import { SnapshotTable, spanAllColumns } from './SnapshotTable';
 
 const secondaryBanner = css({
+	'&, &[data-hovered]': { backgroundColor: palette.secondaryBanner },
+});
+
+const secondaryBannerCell = css({
 	color: 'white',
-	background: palette.secondaryBanner,
-	padding: '2px',
-	fontFamily: '"Guardian Agate Sans"',
 	fontWeight: 'bold',
 	fontSize: '12px',
 	textTransform: 'uppercase',
@@ -32,30 +29,48 @@ export type SnapshotListProps = {
 };
 
 /**
- * The ordered snapshot list: an optional "from composer-secondary" banner, the
- * item row and the delta row, per snapshot.
+ * The ordered snapshot list, grouped by day under a date row, with an optional
+ * "from composer-secondary" banner before each item.
  */
 export const SnapshotList: FunctionComponent<SnapshotListProps> = ({
 	snapshots,
 	activeIndex,
 	onSelect,
 }) => (
-	<ol css={list}>
+	<SnapshotTable>
 		{snapshots.map((snapshot, index) => (
 			<Fragment key={`${snapshot.systemId}-${snapshot.timestamp}`}>
+				{(index === 0 ||
+					!isSameDay(
+						snapshot.createdDate,
+						snapshots[index - 1]!.createdDate,
+					)) && (
+					<DateGroupRow
+						id={`snapshot-${index}-date`}
+						label={formatGroupDate(snapshot.createdDate)}
+					/>
+				)}
 				{snapshot.isSecondary && (
-					<li css={secondaryBanner}>
-						This snapshot came from composer-secondary
-					</li>
+					<TableRow
+						id={`snapshot-${index}-banner`}
+						cssOverrides={secondaryBanner}
+					>
+						<TableCell
+							{...spanAllColumns}
+							cssOverrides={secondaryBannerCell}
+						>
+							This snapshot came from composer-secondary
+						</TableCell>
+					</TableRow>
 				)}
 				<SnapshotListItem
+					id={`snapshot-${index}`}
 					snapshot={snapshot}
 					fallbackRevision={snapshots.length - index}
 					isActive={index === activeIndex}
 					onSelect={() => onSelect(index)}
 				/>
-				<DeltaRow label={deltaFrom(snapshot, snapshots[index + 1])} />
 			</Fragment>
 		))}
-	</ol>
+	</SnapshotTable>
 );
