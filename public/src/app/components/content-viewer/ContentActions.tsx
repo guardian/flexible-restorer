@@ -1,18 +1,13 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
-import {
-	baseColors,
-	baseSpacing,
-	semanticColors,
-	semanticSizing,
-} from '@guardian/stand';
+import { baseSpacing, semanticColors, semanticSizing } from '@guardian/stand';
 import { Button } from '@guardian/stand/Button';
-import type { ButtonTheme } from '@guardian/stand/Button';
 import { componentButtonGroup } from '@guardian/stand/ButtonGroup';
 import { LinkButton } from '@guardian/stand/LinkButton';
 import { from } from '@guardian/stand/utils';
 import type { FunctionComponent } from 'react';
 import { icons } from '../styles/icons';
+import { buttonTheme } from '../styles/theme';
 
 const actions = css({
 	position: 'relative',
@@ -48,36 +43,6 @@ const buttonGroup = css`
 const linkButtonBoxSizing = css({
 	boxSizing: 'border-box',
 });
-
-const { teal } = baseColors;
-const border = (color: string): string =>
-	`${semanticSizing.border.default} solid ${color}`;
-
-// Hover/active step down the teal scale, mirroring the default primary blue.
-const buttonTheme: ButtonTheme = {
-	primary: {
-		shared: {
-			backgroundColor: teal[200],
-			border: border(teal[200]),
-			hover: {
-				backgroundColor: teal[100],
-				border: border(teal[100]),
-			},
-			active: {
-				backgroundColor: teal[50],
-				border: border(teal[50]),
-			},
-		},
-	},
-	tertiary: {
-		shared: {
-			color: teal[200],
-			border: border(teal[200]),
-			hover: { border: border(teal[200]) },
-			active: { border: border(teal[200]) },
-		},
-	},
-};
 
 export type ContentActionsProps = {
 	contentId: string;

@@ -1,7 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import { css } from '@emotion/react';
 import {
-	baseColors,
 	baseSizing,
 	baseSpacing,
 	componentForm,
@@ -10,7 +9,6 @@ import {
 	semanticSpacing,
 } from '@guardian/stand';
 import { Button } from '@guardian/stand/Button';
-import type { ButtonTheme } from '@guardian/stand/Button';
 import { Grid, Item } from '@guardian/stand/Grid';
 import type { GridTheme } from '@guardian/stand/Grid';
 import { TextInput } from '@guardian/stand/TextInput';
@@ -20,6 +18,7 @@ import type { FormEvent, FunctionComponent } from 'react';
 import { useBrowserRouter } from './hooks/useBrowserRouter';
 import { useLazyGetSnapshotListQuery } from './store/restorerApi';
 import { getErrorMessage } from './store/viewerSlice';
+import { buttonTheme } from './styles/theme';
 
 export type SearchFormProps = {
 	/**
@@ -55,28 +54,6 @@ const searchRowCss = css({
 });
 
 const inputWrapperCss = css({ flex: 1, minWidth: 0 });
-
-const { teal } = baseColors;
-const border = (color: string): string =>
-	`${semanticSizing.border.default} solid ${color}`;
-
-// Hover/active step down the teal scale, mirroring the default primary blue.
-const buttonTheme: ButtonTheme = {
-	primary: {
-		shared: {
-			backgroundColor: teal[200],
-			border: border(teal[200]),
-			hover: {
-				backgroundColor: teal[100],
-				border: border(teal[100]),
-			},
-			active: {
-				backgroundColor: teal[50],
-				border: border(teal[50]),
-			},
-		},
-	},
-};
 
 /**
  * Splash-screen search form.

@@ -1,7 +1,6 @@
 /** @jsxImportSource @emotion/react */
 import { css, keyframes } from '@emotion/react';
 import {
-	baseColors,
 	componentForm,
 	componentRadioGroup,
 	semanticColors,
@@ -9,7 +8,6 @@ import {
 	semanticSpacing,
 } from '@guardian/stand';
 import { Button } from '@guardian/stand/Button';
-import type { ButtonTheme } from '@guardian/stand/Button';
 import { Checkbox, CheckboxGroup } from '@guardian/stand/Checkbox';
 import { Dialog, Modal } from '@guardian/stand/Modal';
 import type { ModalTheme } from '@guardian/stand/Modal';
@@ -21,6 +19,7 @@ import { useRestoreForm } from '../hooks/useRestoreForm';
 import type { RestoreDestinationView } from '../hooks/useRestoreForm';
 import { useAppDispatch, useIsModalOpen } from '../store/hooks';
 import { closeModal as closeModalAction } from '../store/viewerSlice';
+import { buttonTheme } from '../styles/theme';
 
 const LOADING_BAR = '#898984';
 
@@ -41,36 +40,6 @@ const modalTheme: ModalTheme = {
 // Stand caps the modal at 90% of the viewport height but doesn't scroll overflow.
 const modalCss = css({ boxSizing: 'border-box', overflowY: 'auto' });
 const dialogCss = css({ outline: 'none' });
-
-const { teal } = baseColors;
-const border = (color: string): string =>
-	`${semanticSizing.border.default} solid ${color}`;
-
-const buttonTheme: ButtonTheme = {
-	primary: {
-		shared: {
-			backgroundColor: teal[200],
-			border: border(teal[200]),
-			hover: {
-				backgroundColor: teal[100],
-				border: border(teal[100]),
-			},
-			active: {
-				backgroundColor: teal[50],
-				border: border(teal[50]),
-			},
-		},
-	},
-	// Outlined so Cancel stays visually secondary to the filled primary.
-	tertiary: {
-		shared: {
-			color: teal[200],
-			border: border(teal[200]),
-			hover: { border: border(teal[200]) },
-			active: { border: border(teal[200]) },
-		},
-	},
-};
 
 const labelTypography = css({
 	...convertTypographyToEmotionObjectStyle(
