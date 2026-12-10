@@ -19,11 +19,12 @@ let timeout = 5 * 1000;
 // Keep this wait bounded so missing destinations fail before the full test timeout.
 let destinationsLoadTimeout = 25 * 1000;
 
-// On a successful restore the app navigates the browser to the destination
-// Composer content URL. That host is a real environment that redirects to Google
-// auth, so instead of following the navigation we intercept it, record the
-// target URL, and abort — letting the redirect step assert on the URL alone.
+// On a successful restore the app opens the destination Composer content URL in
+// a new tab. That host redirects to Google auth, so the navigation is intercepted
+// and aborted; the steps assert on the captured URL and tab instead.
 let capturedRedirectUrl: string | undefined;
+let composerTab: Page | undefined;
+let restorerUrlBeforeRestore: string | undefined;
 
 Given(
     "I have opened the version history page for a piece of content",
@@ -548,14 +549,20 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
     // and abort it — the redirect step asserts on the captured URL rather than
     // following it.
     capturedRedirectUrl = undefined;
+    composerTab = undefined;
     await page.context().route("https://composer.code.dev-gutools.co.uk/**", async (route) => {
-        capturedRedirectUrl = route.request().url();
+        if (route.request().frame().page() !== page) {
+            capturedRedirectUrl = route.request().url();
+        }
         await route.abort();
     });
 
     const restoreButton = page.getByRole("button", { name: "Restore version" });
     await expect(restoreButton).toBeEnabled({ timeout: timeout });
+    restorerUrlBeforeRestore = page.url();
+    const newTabPromise = page.context().waitForEvent("page", { timeout: timeout });
     await restoreButton.click();
+    composerTab = await newTabPromise;
 
     // The restorer first attempts to restore into existing content
     // (PUT /restorer/content/:id, see app/logic/FlexibleApi.scala#restore). The
@@ -595,16 +602,12 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
 });
 
 Then(
-    "I should be redirected to that destination Composer content URL",
-    async () => {
+    "the destination Composer content URL should open in a new tab",
+    async ({ page }) => {
         const contentId = "568c4110e4b0c73bdb0e52df";
-        // On success useRestoreForm redirects to the selected destination's
-        // composerPrefix followed by /content/:id.
-        // The selected destination is "Composer (CODE)", whose composerPrefix is
-        // built from the CODE stage domain (code.dev-gutools.co.uk). The submit
-        // step intercepts that navigation and records the requested URL, so we
-        // assert on the captured redirect target rather than loading it (the real
-        // Composer host redirects to Google auth).
+        expect(composerTab).toBeDefined();
+        expect(composerTab).not.toBe(page);
+        // composerPrefix for "Composer (CODE)" is built from the CODE stage domain.
         const expectedUrl = `https://composer.code.dev-gutools.co.uk/content/${contentId}`;
         await expect.poll(() => capturedRedirectUrl, { timeout: timeout }).toBe(
             expectedUrl,
@@ -625,6 +628,17 @@ Then(
             .toContain(`/content/${contentId}`);
         const { pathname } = new URL(capturedRedirectUrl!);
         expect(pathname).toBe(`/content/${contentId}`);
+    },
+);
+
+Then(
+    "the Restorer should stay on the version history page",
+    async ({ page }) => {
+        expect(page.url()).toBe(restorerUrlBeforeRestore);
+        await expect(restoreModalLocator(page)).toBeHidden({ timeout: timeout });
+        await expect(page.getByText("Show JSON", { exact: true })).toBeVisible({
+            timeout: timeout,
+        });
     },
 );
 

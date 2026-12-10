@@ -118,11 +118,12 @@ Feature: Review and act on snapshot content in version history
     Then the confirmation error should not be shown
   # Evidence: public/src/app/templates/restore-list.html#L272-L299 (safety checkboxes & submit ng-disabled)
 
-  Scenario: Successful restore redirects back to the selected Composer instance
+  Scenario: Successful restore opens the selected Composer instance in a new tab
     Given the restore modal is open
     And a destination is selected
     When I submit Restore Version successfully
-    Then I should be redirected to that destination Composer content URL
+    Then the destination Composer content URL should open in a new tab
+    And the Restorer should stay on the version history page
   # Evidence: public/src/app/controllers/RestoreFormCtrl.js#L18-L28 (restore then redirect)
   # Evidence: public/src/app/services/RestoreService.js#L14-L37 (restore POST request)
 
