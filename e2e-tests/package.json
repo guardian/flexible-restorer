@@ -19,7 +19,7 @@
         "help": "npm run"
     },
     "devDependencies": {
-        "@guardian/end-to-end-testing": "0.3.0",
+        "@guardian/end-to-end-testing": "0.4.1",
         "@guardian/pan-domain-node": "1.2.5",
         "@playwright/test": "^1.62.1",
         "@types/node": "^26.6.4",

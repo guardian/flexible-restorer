@@ -1,10 +1,13 @@
-import { Network } from "testcontainers";
+import {
+    createCleanupTaskRunner, createStackDiagnostics, createStackResourceTracker,
+    createStartupTaskRunner, createTrackedContainerStarter, parallel, sequence, type StackDiagnostics,
+} from "@guardian/end-to-end-testing";
+import { Network, type StartedNetwork, type StartedTestContainer } from "testcontainers";
+import { E2E_LOG_ROOT } from "../constants";
 import { generatePanDomainKeys } from "../pan-domain-keys";
 import { clearSharedStackInfo, writeSharedStackInfo } from "../shared-stack";
 import { localStackContainer, mockApiContainer, nginxContainer, restorerContainer, MOCK_API_PORT } from "./containers";
-import { createStackDiagnostics, formatDuration, type StackDiagnostics } from "./diagnostics";
 import { buildStackImages } from "./docker";
-import { settleAll, createStackResources, type StackResources } from "./lifecycle";
 import { seedS3 } from "./seed-s3";
 
 export type LocalStack = {
@@ -17,18 +20,34 @@ export type LocalStack = {
      * destination/restore calls return at runtime.
      */
     mockApiUrl: string;
-    resources: StackResources;
-    diagnostics: StackDiagnostics;
-    projectRoot: string;
+    stop: () => Promise<void>;
 };
+
+type StartupContext = {
+    network?: StartedNetwork;
+    images?: Awaited<ReturnType<typeof buildStackImages>>;
+    localStack?: StartedTestContainer;
+    mockApiUrl?: string;
+    baseUrl?: string;
+};
+
+function requireStartupValue<Value>(value: Value | undefined, name: string): Value {
+    if (value === undefined) throw new Error(`Stack startup did not provide ${name}`);
+    return value;
+}
 
 export async function startLocalStack(
     projectRoot: string,
     options: { hostPort?: number; mountLogs?: boolean; mode?: "dev" | "prod"; diagnostics?: StackDiagnostics; signal?: AbortSignal } = {},
 ): Promise<LocalStack> {
     const { hostPort, mountLogs = false, mode = "dev" } = options;
-    const diagnostics = options.diagnostics ?? createStackDiagnostics(projectRoot);
-    const resources = createStackResources(diagnostics);
+    const diagnostics = options.diagnostics ?? createStackDiagnostics(E2E_LOG_ROOT);
+    const resources = createStackResourceTracker();
+    const startup = new AbortController();
+    const startContainer = createTrackedContainerStarter(resources, diagnostics, startup.signal);
+    const shutdown = options.signal;
+    const onAbort = () => startup.abort(shutdown?.reason);
+    const { step, run } = createStartupTaskRunner<StartupContext>(diagnostics, startup);
 
     // In the Docker-in-Docker dev container the daemon runs inside this
     // container, so published ports are reachable on localhost. Testcontainers
@@ -37,50 +56,68 @@ export async function startLocalStack(
     // caller/CI has set it explicitly.
     process.env.TESTCONTAINERS_HOST_OVERRIDE ??= "localhost";
 
-    return diagnostics.step("startup", async () => {
-        options.signal?.throwIfAborted();
-        const panDomainKeys = generatePanDomainKeys();
-        const network = await resources.startNetwork(() => new Network().start());
-        const context = { network, diagnostics };
-        const [images] = await settleAll([
-            () => buildStackImages(projectRoot, { diagnostics }),
-            async () => {
-                const s3Container = await resources.startContainer("localstack", () =>
-                    localStackContainer(projectRoot, context).start());
-                await diagnostics.step("seed:s3", () => seedS3(s3Container, projectRoot, panDomainKeys));
-            },
-        ]);
+    const panDomainKeys = generatePanDomainKeys();
+    diagnostics.addSecrets([panDomainKeys.privateKeyPem]);
+    const containerContext = (ctx: StartupContext) => ({
+        network: requireStartupValue(ctx.network, "network"),
+    });
 
-        options.signal?.throwIfAborted();
-        const [mockContentAPIContainer] = await settleAll([
-            () => resources.startContainer("mock-api", () => mockApiContainer(images.mockApi, context).start()),
-            () => resources.startContainer("restorer", () =>
-                restorerContainer(projectRoot, { ...context, mountLogs, mode }).start()),
-        ]);
+    let cleanup: Promise<void> | undefined;
+    const stop = () => cleanup ??= cleanupLocalStack(projectRoot, resources, diagnostics);
 
-        const mockApiUrl = `http://${mockContentAPIContainer.getHost()}:${mockContentAPIContainer.getMappedPort(MOCK_API_PORT)}`;
-        options.signal?.throwIfAborted();
-        const proxy = await resources.startContainer("nginx", () =>
-            nginxContainer(images.nginx, { ...context, hostPort }).start());
+    if (shutdown?.aborted) onAbort();
+    else shutdown?.addEventListener("abort", onAbort, { once: true });
 
-        const baseUrl = `http://${proxy.getHost()}:${proxy.getMappedPort(80)}`;
-        await diagnostics.step("check:cookie", async () => {
-            const response = await fetch(`${baseUrl}/cookie`, {
-                redirect: "manual",
-                signal: AbortSignal.timeout(10_000),
-            });
-            await response.body?.cancel();
-            if (response.status !== 302 || !response.headers.get("set-cookie")?.includes("gutoolsAuth-assym=")) {
-                throw new Error("Proxy cookie endpoint did not set an authentication cookie and redirect");
-            }
-        });
-        options.signal?.throwIfAborted();
-        await diagnostics.step("publish:stack", async () => writeSharedStackInfo(projectRoot, {
-            baseUrl,
-            panDomainPrivateKey: panDomainKeys.privateKeyPem,
-            mockApiUrl,
-            runId: diagnostics.runId,
-        }));
+    try {
+        if (diagnostics.live) console.log();
+        const ctx = await run([sequence("Startup", [
+            step("create:network", async (ctx) => {
+                ctx.network = await resources.startNetwork(() => new Network().start());
+            }),
+            parallel("Images and infrastructure", [
+                step("build:images", async (ctx) => {
+                    ctx.images = await buildStackImages(projectRoot, { diagnostics });
+                }),
+                sequence("LocalStack", [
+                    step("start:localstack", async (ctx) => {
+                        ctx.localStack = await startContainer("localstack", localStackContainer(projectRoot, containerContext(ctx)));
+                    }),
+                    step("seed:s3", (ctx) => seedS3(requireStartupValue(ctx.localStack, "LocalStack"), projectRoot, panDomainKeys)),
+                ]),
+            ]),
+            parallel("Application and mock", [
+                step("start:mock-api", async (ctx) => {
+                    const images = requireStartupValue(ctx.images, "images");
+                    const mock = await startContainer("mock-api", mockApiContainer(images.mockApi, containerContext(ctx)));
+                    ctx.mockApiUrl = `http://${mock.getHost()}:${mock.getMappedPort(MOCK_API_PORT)}`;
+                }),
+                step("start:restorer", (ctx) => startContainer("restorer",
+                    restorerContainer(projectRoot, { ...containerContext(ctx), mountLogs, mode }))),
+            ]),
+            step("start:nginx", async (ctx) => {
+                const images = requireStartupValue(ctx.images, "images");
+                const proxy = await startContainer("nginx", nginxContainer(images.nginx, { ...containerContext(ctx), hostPort }));
+                ctx.baseUrl = `http://${proxy.getHost()}:${proxy.getMappedPort(80)}`;
+            }),
+            step("check:cookie", async (ctx) => {
+                const baseUrl = requireStartupValue(ctx.baseUrl, "base URL");
+                const response = await fetch(`${baseUrl}/cookie`, {
+                    redirect: "manual",
+                    signal: AbortSignal.any([startup.signal, AbortSignal.timeout(10_000)]),
+                });
+                await response.body?.cancel();
+                if (response.status !== 302 || !response.headers.get("set-cookie")?.includes("gutoolsAuth-assym=")) {
+                    throw new Error("Proxy cookie endpoint did not set an authentication cookie and redirect");
+                }
+            }),
+            step("publish:stack", async (ctx) => writeSharedStackInfo(projectRoot, {
+                baseUrl: requireStartupValue(ctx.baseUrl, "base URL"),
+                panDomainPrivateKey: panDomainKeys.privateKeyPem,
+                mockApiUrl: requireStartupValue(ctx.mockApiUrl, "mock API URL"),
+                runId: diagnostics.runId,
+            })),
+        ])], {}, shutdown);
+        const baseUrl = requireStartupValue(ctx.baseUrl, "base URL");
         diagnostics.log(`stack ready at ${baseUrl}`);
 
         return {
@@ -89,49 +126,37 @@ export async function startLocalStack(
             // to the app, so no cookie needs to be injected into the browser.
             cookieUrl: `${baseUrl}/cookie`,
             panDomainPrivateKey: panDomainKeys.privateKeyPem,
-            mockApiUrl,
-            resources,
-            diagnostics,
-            projectRoot,
+            mockApiUrl: requireStartupValue(ctx.mockApiUrl, "mock API URL"),
+            stop,
         };
-    }).catch(async (error) => {
-        await cleanupLocalStack(projectRoot, resources, diagnostics);
+    } catch (error) {
+        await stop().catch((cleanupError: unknown) => diagnostics.error("cleanup:stack", cleanupError));
         throw error;
-    });
+    } finally {
+        shutdown?.removeEventListener("abort", onAbort);
+    }
 }
 
 async function cleanupLocalStack(
     projectRoot: string,
-    resources: StackResources,
+    resources: ReturnType<typeof createStackResourceTracker>,
     diagnostics: StackDiagnostics,
 ): Promise<void> {
-    const label = "cleanup".padEnd(24);
-    const started = performance.now();
-    let failures = 0;
-
-    diagnostics.log(`${label} STARTED`);
-
+    const { step, run, ownedResourceSteps } = createCleanupTaskRunner(diagnostics);
     try {
-        failures = await resources.stopAll();
-    } catch (error) {
-        failures++;
-        throw error;
+        if (diagnostics.live) console.log();
+        const failures = await run([sequence("Cleanup", [
+            ...ownedResourceSteps(resources),
+            step("remove:metadata", async () => clearSharedStackInfo(projectRoot, diagnostics.runId)),
+        ])], {});
+        if (failures > 0) throw new Error(`Stack cleanup failed. See ${diagnostics.directory}/stack.log`);
     } finally {
-        await diagnostics.step("remove:metadata", async () => {
-            clearSharedStackInfo(projectRoot, diagnostics.runId);
-        }).catch(() => { failures++; });
-
         diagnostics.flush();
-
-        const duration = (performance.now() - started) / 1000;
-
-        diagnostics.log(`${label} ${"DONE".padEnd(7)} [${formatDuration(duration)}] failures=${failures}`);
+        if (diagnostics.live) console.log();
         diagnostics.log(`diagnostics retained: ${diagnostics.directory}`);
     }
 }
 
 export async function stopLocalStack(stack?: LocalStack): Promise<void> {
-    if (stack) {
-        await cleanupLocalStack(stack.projectRoot, stack.resources, stack.diagnostics);
-    }
+    await stack?.stop();
 }
