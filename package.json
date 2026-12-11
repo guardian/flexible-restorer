@@ -15,7 +15,7 @@
         "test:watch": "vitest",
         "lint": "eslint public/src/app --no-error-on-unmatched-pattern",
         "lint:fix": "eslint public/src/app --fix --no-error-on-unmatched-pattern",
-        "chromatic": "chromatic --exit-zero-on-changes --build-script-name storybook:build"
+        "chromatic": "chromatic --only-changed --exit-zero-on-changes --build-script-name storybook:build"
     },
     "dependencies": {
         "@emotion/react": "^11.14.0",
