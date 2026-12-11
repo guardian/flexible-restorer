@@ -14,6 +14,7 @@ import { Typography } from '@guardian/stand/Typography';
 import type { FunctionComponent } from 'react';
 import type { SnapshotIdViewModel } from '../models/snapshotId';
 import { palette } from '../styles/palette';
+import { inverseTooltipColors } from '../styles/theme';
 import {
 	formatSnapshotDateTime,
 	formatUntilDate,
@@ -68,13 +69,8 @@ const itemActualDate = css({
 const worldTimeLine = css({ display: 'block', whiteSpace: 'nowrap' });
 
 // Applies to the "?" trigger, the popup and its arrow.
-const worldTimeTooltipTheme = {
-	shared: {
-		backgroundColor: semanticColors.bg.raisedLevel2Inverse,
-		color: semanticColors.text.strongerInverse,
-	},
-};
-const worldTimeTextTheme = { color: semanticColors.text.strongerInverse };
+const worldTimeTooltipTheme = { shared: inverseTooltipColors };
+const worldTimeTextTheme = { color: inverseTooltipColors.color };
 
 // Stand's xs badge defaults to 1px top / 3px bottom padding, which sits the label off-centre.
 const badgeTheme = { size: { xs: { padding: { top: '3px' } } } };

@@ -1,5 +1,4 @@
-import { formatCreatedDate } from '../utils/dateFormat';
-import type { FormattedCreatedDate } from '../utils/dateFormat';
+import { formatLongDateTime } from '../utils/dateFormat';
 
 /** Change summary for a destination that already holds content. */
 type DestinationChangeDetails = {
@@ -20,7 +19,7 @@ type RestoreDestination = {
 };
 
 type DestinationChange =
-	| { kind: 'revision'; revisionId: number; date: FormattedCreatedDate }
+	| { kind: 'revision'; revisionId: number; date: string }
 	| { kind: 'not-on-instance' }
 	| { kind: 'none' };
 
@@ -44,7 +43,7 @@ const toDestinationView = (
 		change = {
 			kind: 'revision',
 			revisionId: changeDetails.revisionId,
-			date: formatCreatedDate(new Date(changeDetails.lastModified)),
+			date: formatLongDateTime(new Date(changeDetails.lastModified)),
 		};
 	} else if (available) {
 		change = { kind: 'not-on-instance' };

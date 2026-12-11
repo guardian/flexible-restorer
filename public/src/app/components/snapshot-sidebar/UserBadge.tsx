@@ -12,13 +12,10 @@ import {
 	Tooltip,
 	TooltipTrigger,
 } from 'react-aria-components';
+import { inverseTooltipColors as shared } from '../styles/theme';
 
 // Stand's Tooltip only supports its own "?" trigger, so its styles are mirrored here.
 const { tooltip } = componentTooltip;
-const shared = {
-	backgroundColor: semanticColors.bg.raisedLevel2Inverse,
-	color: semanticColors.text.strongerInverse,
-};
 
 const trigger = css({
 	display: 'inline-flex',

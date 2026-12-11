@@ -8,14 +8,15 @@ import {
 import { useActiveIndex, useAppDispatch } from '../store/hooks';
 import { useGetSnapshotListQuery, useGetUserQuery } from '../store/restorerApi';
 import { closeModal, setError } from '../store/viewerSlice';
-import type { FormattedCreatedDate } from '../utils/dateFormat';
-import { formatCreatedDate } from '../utils/dateFormat';
+import { formatLongDateTime } from '../utils/dateFormat';
+
+const CONFIRMATION_ERROR = 'Confirm both statements to restore this version';
 
 /** Source snapshot summary shown in the modal's "From:" column. */
 type RestoreSource = {
 	revisionId: number | undefined;
 	isSecondary: boolean;
-	date: FormattedCreatedDate;
+	date: string;
 };
 
 type UseRestoreForm = {
@@ -30,6 +31,8 @@ type UseRestoreForm = {
 	setSelfInContent: (value: boolean) => void;
 	elseInContent: boolean;
 	setElseInContent: (value: boolean) => void;
+	/** Set once a submit is attempted without both confirmations checked. */
+	confirmationError: string | undefined;
 	submit: () => void;
 	reset: () => void;
 };
@@ -54,6 +57,10 @@ const useRestoreForm = (contentId: string, isOpen: boolean): UseRestoreForm => {
 	>(undefined);
 	const [selfInContent, setSelfInContent] = useState(false);
 	const [elseInContent, setElseInContent] = useState(false);
+	const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
+	const isConfirmed = selfInContent && elseInContent;
+	const confirmationError =
+		hasAttemptedSubmit && !isConfirmed ? CONFIRMATION_ERROR : undefined;
 
 	// Permissions gate the cross-stack destination filter; load them while open.
 	const { data: user, isSuccess: isUserLoaded } = useGetUserQuery(
@@ -140,7 +147,7 @@ const useRestoreForm = (contentId: string, isOpen: boolean): UseRestoreForm => {
 		return {
 			revisionId: activeSnapshot.revisionId,
 			isSecondary: activeSnapshot.isSecondary,
-			date: formatCreatedDate(activeSnapshot.createdDate),
+			date: formatLongDateTime(activeSnapshot.createdDate),
 		};
 	}, [activeSnapshot]);
 
@@ -148,14 +155,24 @@ const useRestoreForm = (contentId: string, isOpen: boolean): UseRestoreForm => {
 		setSelectedSystemId(undefined);
 		setSelfInContent(false);
 		setElseInContent(false);
+		setHasAttemptedSubmit(false);
 	};
 
 	const submit = (): void => {
+		if (!isConfirmed) {
+			setHasAttemptedSubmit(true);
+			return;
+		}
 		const destination = destinations.find(
 			(candidate) => candidate.systemId === selectedSystemId,
 		);
 		if (!activeSnapshot || !destination) {
 			return;
+		}
+		// Opened during the click so popup blockers allow it; navigated once the restore succeeds.
+		const composerTab = window.open('', '_blank');
+		if (composerTab) {
+			composerTab.opener = null;
 		}
 		restore({
 			sourceSystemId: activeSnapshot.systemId,
@@ -165,10 +182,16 @@ const useRestoreForm = (contentId: string, isOpen: boolean): UseRestoreForm => {
 		})
 			.unwrap()
 			.then(() => {
-				// Redirect back to the destination Composer instance.
-				window.location.href = `${destination.composerPrefix}/content/${contentId}`;
+				const composerUrl = `${destination.composerPrefix}/content/${contentId}`;
+				if (composerTab) {
+					composerTab.location.href = composerUrl;
+				} else {
+					window.open(composerUrl, '_blank', 'noopener');
+				}
+				dispatch(closeModal());
 			})
 			.catch((error: unknown) => {
+				composerTab?.close();
 				// Close the modal so the error modal isn't hidden behind it.
 				dispatch(closeModal());
 				dispatch(setError(error));
@@ -186,6 +209,7 @@ const useRestoreForm = (contentId: string, isOpen: boolean): UseRestoreForm => {
 		setSelfInContent,
 		elseInContent,
 		setElseInContent,
+		confirmationError,
 		submit,
 		reset,
 	};
