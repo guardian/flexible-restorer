@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { Given, When, Then, expect } from "./fixtures";
 import { createPanDomainCookie } from "../setup/pan-domain-cookie";
+import { checkControl } from "./support/react-aria";
 
 /**
  * Steps for e2e-tests/features/content-snapshot-content.feature, including the
@@ -18,11 +19,12 @@ let timeout = 5 * 1000;
 // Keep this wait bounded so missing destinations fail before the full test timeout.
 let destinationsLoadTimeout = 25 * 1000;
 
-// On a successful restore the app navigates the browser to the destination
-// Composer content URL. That host is a real environment that redirects to Google
-// auth, so instead of following the navigation we intercept it, record the
-// target URL, and abort — letting the redirect step assert on the URL alone.
+// On a successful restore the app opens the destination Composer content URL in
+// a new tab. That host redirects to Google auth, so the navigation is intercepted
+// and aborted; the steps assert on the captured URL and tab instead.
 let capturedRedirectUrl: string | undefined;
+let composerTab: Page | undefined;
+let restorerUrlBeforeRestore: string | undefined;
 
 Given(
     "I have opened the version history page for a piece of content",
@@ -436,22 +438,20 @@ When("destination data is available", async ({ page }) => {
     // destinations request resolves. Waiting for the source line to appear is a
     // reliable signal that that load has completed.
     await expect(
-        page.getByText(/Snapshot of revision \d+/),
+        page.getByText(/Revision \d+ snapshot/),
     ).toBeVisible({ timeout: destinationsLoadTimeout });
 });
 
 Then(
     "I should see source revision and source timestamp details",
     async ({ page }) => {
-        // The "From" panel shows the snapshot's revision and a "taken ... at
-        // <date>" timestamp detail, e.g.
-        // "Snapshot of revision 10 taken from secondary at <date>".
-        const source = page.getByText(/Snapshot of revision \d+ taken/);
+        // The "From" panel shows "Revision N snapshot[ from secondary]:"
+        // followed by an "HH:mm, dd MMMM yyyy" timestamp.
+        const source = page.getByTestId("restore-source");
         await expect(source).toBeVisible({ timeout: destinationsLoadTimeout });
-        // Assert on the timestamp framing ("... at <date>") rather than a
-        // specific parsed date value, keeping the check robust to the exact
-        // formatted date rendered.
-        await expect(source).toContainText(" at ");
+        await expect(source).toContainText(/Revision \d+ snapshot/);
+        // Assert on the timestamp shape rather than a specific date value.
+        await expect(source).toContainText(/\d{2}:\d{2}, \d{2} [A-Z][a-z]+ \d{4}/);
     },
 );
 
@@ -484,41 +484,41 @@ When("either required safety checkbox is not selected", async ({ page }) => {
     // Select only one of the two required safety checkboxes ("You are not in
     // content"), deliberately leaving the other ("No one else is in the
     // content") unchecked so the "either not selected" condition holds.
-    await page.getByLabel("You are not in content").check();
+    await checkControl(page.getByLabel("You are not in content"));
 });
 
-Then("the Restore Version action should be disabled", async ({ page }) => {
-    // The submit button is disabled unless both safety checkboxes are
-    // checked, so with only one selected it must be disabled.
+When("I click Restore version", async ({ page }) => {
+    await page.getByRole("button", { name: "Restore version" }).click();
+});
+
+Then("I should see the confirmation error", async ({ page }) => {
     await expect(
-        page.getByRole("button", { name: "Restore Version" }),
-    ).toBeDisabled({ timeout: timeout });
+        page.getByText("Confirm both statements to restore this version"),
+    ).toBeVisible({ timeout: timeout });
 });
 
 When("both required safety checkboxes are selected", async ({ page }) => {
-    await page.getByLabel("You are not in content").check();
-    await page.getByLabel("No one else is in the content").check();
+    await checkControl(page.getByLabel("You are not in content"));
+    await checkControl(page.getByLabel("No one else is in the content"));
 });
 
-Then("the Restore Version action should be enabled", async ({ page }) => {
-    // With a destination selected and both safety checks confirmed, submission is enabled.
+Then("the confirmation error should not be shown", async ({ page }) => {
     await expect(
-        page.getByRole("button", { name: "Restore Version" }),
-    ).toBeEnabled({ timeout: timeout });
+        page.getByText("Confirm both statements to restore this version"),
+    ).toBeHidden({ timeout: timeout });
 });
 
 // --- Successful restore redirects back to the selected Composer instance ------
 
 Given("a destination is selected", async ({ page }) => {
     // Match the primary "Composer (CODE)" destination by its stack name only.
-    // The rest of the radio label ("currently has revision N, last modified at
+    // The rest of the radio label ("currently has revision N", "Last revised:
     // ...") is derived from the mock's changeDetails response, so matching the
     // full string makes the locator brittle: when that text differs (or the
     // destination list renders late under multi-worker load on the shared stack)
     // `.check()` would wait for an exact, actionable match up to the 15-minute
     // test timeout, since no action timeout is configured. The pattern excludes
-    // "Composer-secondary (CODE)" (no "Composer (CODE)" substring) and tolerates
-    // the leading "✓ " decal in the radio's accessible name.
+    // "Composer-secondary (CODE)" (no "Composer (CODE)" substring).
     const destination = page
         .getByRole("radio", { name: /Composer \(CODE\)/ })
         .first();
@@ -527,36 +527,42 @@ Given("a destination is selected", async ({ page }) => {
     // generous but bounded timeout so a genuine problem fails fast rather than
     // hanging for the whole test timeout.
     await expect(destination).toBeEnabled({ timeout: destinationsLoadTimeout });
-    await destination.check({ timeout: timeout });
-    await expect(destination).toBeChecked({ timeout: timeout });
+    await checkControl(destination, { timeout: timeout });
 });
 
 When("I submit Restore Version successfully", async ({ page, localStack }) => {
     const contentId = "568c4110e4b0c73bdb0e52df";
 
-    // The Restore Version button only enables once both safety checkboxes are
-    // ticked, so select them first.
-    await page.getByLabel("You are not in content").check();
-    await page.getByLabel("No one else is in the content").check();
+    // The restore only proceeds once both safety checkboxes are ticked, so
+    // select them first.
+    await checkControl(page.getByLabel("You are not in content"));
+    await checkControl(page.getByLabel("No one else is in the content"));
 
     // Clear the mock's captured request log so the assertion below only sees the
     // restore request produced by this submission (the modal's earlier
     // changeDetails calls are discarded).
     await page.request.delete(localStack.mockApiUrl + "/__admin/requests");
 
-    // On success useRestoreForm sets `window.location.href` to the destination
-    // Composer content URL. That host redirects to Google auth, so intercept the
-    // navigation, record the requested URL, and abort it — the redirect step
-    // asserts on the captured URL rather than following it.
+    // On success useRestoreForm opens the destination Composer content URL in a
+    // new tab. That host redirects to Google auth, so intercept the navigation
+    // at the context level (covering the new tab), record the requested URL,
+    // and abort it — the redirect step asserts on the captured URL rather than
+    // following it.
     capturedRedirectUrl = undefined;
-    await page.route("https://composer.code.dev-gutools.co.uk/**", async (route) => {
-        capturedRedirectUrl = route.request().url();
+    composerTab = undefined;
+    await page.context().route("https://composer.code.dev-gutools.co.uk/**", async (route) => {
+        if (route.request().frame().page() !== page) {
+            capturedRedirectUrl = route.request().url();
+        }
         await route.abort();
     });
 
-    const restoreButton = page.getByRole("button", { name: "Restore Version" });
+    const restoreButton = page.getByRole("button", { name: "Restore version" });
     await expect(restoreButton).toBeEnabled({ timeout: timeout });
+    restorerUrlBeforeRestore = page.url();
+    const newTabPromise = page.context().waitForEvent("page", { timeout: timeout });
     await restoreButton.click();
+    composerTab = await newTabPromise;
 
     // The restorer first attempts to restore into existing content
     // (PUT /restorer/content/:id, see app/logic/FlexibleApi.scala#restore). The
@@ -596,16 +602,12 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
 });
 
 Then(
-    "I should be redirected to that destination Composer content URL",
-    async () => {
+    "the destination Composer content URL should open in a new tab",
+    async ({ page }) => {
         const contentId = "568c4110e4b0c73bdb0e52df";
-        // On success useRestoreForm redirects to the selected destination's
-        // composerPrefix followed by /content/:id.
-        // The selected destination is "Composer (CODE)", whose composerPrefix is
-        // built from the CODE stage domain (code.dev-gutools.co.uk). The submit
-        // step intercepts that navigation and records the requested URL, so we
-        // assert on the captured redirect target rather than loading it (the real
-        // Composer host redirects to Google auth).
+        expect(composerTab).toBeDefined();
+        expect(composerTab).not.toBe(page);
+        // composerPrefix for "Composer (CODE)" is built from the CODE stage domain.
         const expectedUrl = `https://composer.code.dev-gutools.co.uk/content/${contentId}`;
         await expect.poll(() => capturedRedirectUrl, { timeout: timeout }).toBe(
             expectedUrl,
@@ -626,6 +628,17 @@ Then(
             .toContain(`/content/${contentId}`);
         const { pathname } = new URL(capturedRedirectUrl!);
         expect(pathname).toBe(`/content/${contentId}`);
+    },
+);
+
+Then(
+    "the Restorer should stay on the version history page",
+    async ({ page }) => {
+        expect(page.url()).toBe(restorerUrlBeforeRestore);
+        await expect(restoreModalLocator(page)).toBeHidden({ timeout: timeout });
+        await expect(page.getByText("Show JSON", { exact: true })).toBeVisible({
+            timeout: timeout,
+        });
     },
 );
 
@@ -667,7 +680,7 @@ Then(
         // ErrorModal displays the error held in the Redux viewer slice.
         const errorModal = errorModalLocator(page);
         await expect(errorModal).toBeVisible({ timeout: timeout });
-        await expect(errorModal).toContainText("Ooops, something went wrong");
+        await expect(errorModal).toContainText("There was a problem");
     },
 );
 

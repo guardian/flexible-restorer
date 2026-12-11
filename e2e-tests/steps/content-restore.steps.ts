@@ -2,6 +2,7 @@ import { Given, When, Then, After, expect } from "./fixtures";
 import { createPanDomainCookie } from "../setup/pan-domain-cookie";
 import { setLastApiResponse } from "./support/last-api-response";
 import { resetMockState } from "./support/mock-state";
+import { checkControl } from "./support/react-aria";
 import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
 import type { SharedStackInfo } from "../setup/shared-stack";
 
@@ -106,9 +107,9 @@ async function openModalAndAwaitDestinations(page: Page): Promise<void> {
         page.keyboard.press("Enter"),
     ]);
     await expect(
-        page.getByRole("heading", { name: "To:" }),
+        page.getByRole("radiogroup", { name: "To" }),
     ).toBeVisible({ timeout: DESTINATIONS_LOAD_TIMEOUT });
-    // The destination <ol> is populated with one radio per stack once the
+    // The destination radio group is populated with one radio per stack once the
     // request resolves; wait for the first before any per-row assertions run.
     await expect(
         page
@@ -180,13 +181,13 @@ Then('I should see the "Before you restore" heading', async ({ page }) => {
 });
 
 Then('I should see the "From" and "To" headings', async ({ page }) => {
-    // The modal lays out the source and destination columns under the "From:"
-    // and "To:" headings.
+    // The modal lays out the source and destination columns as groups labelled
+    // "From" and "To".
     await expect(
-        page.getByRole("heading", { name: "From:" }),
+        page.getByRole("group", { name: "From" }),
     ).toBeVisible({ timeout: timeout });
     await expect(
-        page.getByRole("heading", { name: "To:" }),
+        page.getByRole("radiogroup", { name: "To" }),
     ).toBeVisible({ timeout: timeout });
 });
 
@@ -207,11 +208,10 @@ Given("the active snapshot is from a secondary system", async ({ page }) => {
 Then(
     "I should see the source summary indicate that it is from secondary",
     async ({ page }) => {
-        // The modal's source summary renders "Snapshot of revision N taken from
-        // secondary at <date>" when the active snapshot's system is secondary
-        // (the "from secondary" text is only present for secondary sources).
+        // The modal's source summary renders "Revision N snapshot from
+        // secondary:" when the active snapshot's system is secondary.
         await expect(
-            page.getByText(/Snapshot of revision \d+ taken from secondary at/),
+            page.getByText(/Revision \d+ snapshot from secondary:/),
         ).toBeVisible({ timeout: DESTINATIONS_LOAD_TIMEOUT });
     },
 );
@@ -418,11 +418,11 @@ Then(
     "I should see a revision summary that already has content",
     async ({ page }) => {
         // A destination that already has content renders "currently has revision
-        // N, last modified at <date>".
+        // N" followed by "Last revised: <date>".
         await expect(
             page
                 .getByRole("radio", {
-                    name: /currently has revision \d+, last modified at/,
+                    name: /currently has revision \d+.*Last revised:/,
                 })
                 .first(),
         ).toBeVisible({ timeout: timeout });
@@ -582,27 +582,26 @@ Then("the first destination should be preselected", async ({ page }) => {
     ).toHaveCount(0);
 });
 
-// --- The Restore Version action stays disabled until both safety checks -------
+// --- Restoring asks me to confirm both safety checks --------------------------
 
 When("either safety checkbox is not selected", async ({ page }) => {
     // Select only one of the two required safety checkboxes ("You are not in
     // content"), leaving the other ("No one else is in the content") unchecked
     // so the "either not selected" condition holds.
-    await page.getByLabel("You are not in content").check();
+    await checkControl(page.getByLabel("You are not in content"));
 });
 
 When("both safety checkboxes are selected", async ({ page }) => {
-    // Both safety checkboxes must be selected to enable Restore Version.
-    await page.getByLabel("You are not in content").check();
-    await page.getByLabel("No one else is in the content").check();
+    await checkControl(page.getByLabel("You are not in content"));
+    await checkControl(page.getByLabel("No one else is in the content"));
 });
 
 // --- Closing the modal resets the restore form back to its initial state ------
 
 Given("I choose a destination and select the safety checkboxes", async ({ page }) => {
-    await page.getByRole('radio', { name: '✓ Composer (CODE) currently' }).check();
-    await page.getByRole('checkbox', { name: '✓ You are not in content' }).check();
-    await page.getByRole('checkbox', { name: '✓ No one else is in the' }).check();
+    await checkControl(page.getByRole('radio', { name: 'Composer (CODE) currently' }));
+    await checkControl(page.getByRole('checkbox', { name: 'You are not in content' }));
+    await checkControl(page.getByRole('checkbox', { name: 'No one else is in the' }));
 });
 
 When("I close the modal with Cancel", async ({ page }) => {

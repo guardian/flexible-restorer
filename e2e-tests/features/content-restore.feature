@@ -103,12 +103,13 @@ Feature: Restore a selected snapshot from the restore modal
   # Evidence: public/src/app/services/RestoreService.js#L38-L49 (getDestinations)
   # Evidence: public/src/app/templates/restore-list.html#L246-L262 (destination list)
 
-  Scenario: The Restore Version action stays disabled until both safety checks are confirmed
+  Scenario: Restoring asks me to confirm both safety checks
     Given the restore modal is open
     When either safety checkbox is not selected
-    Then the Restore Version action should be disabled
+    And I click Restore version
+    Then I should see the confirmation error
     When both safety checkboxes are selected
-    Then the Restore Version action should be enabled
+    Then the confirmation error should not be shown
   # Evidence: public/src/app/templates/restore-list.html#L272-L299 (safety checkboxes & submit ng-disabled)
 
   Scenario: Closing the modal resets the restore form back to its initial state
@@ -135,8 +136,9 @@ Feature: Restore a selected snapshot from the restore modal
     Given the restore modal is open
     And a destination is selected
     When I submit Restore Version successfully
-    Then I should be redirected to that destination Composer content URL
+    Then the destination Composer content URL should open in a new tab
     And I should land on the same content id in that Composer instance
+    And the Restorer should stay on the version history page
   # Evidence: public/src/app/controllers/RestoreFormCtrl.js#L18-L28 (restore then redirect to Composer)
   # Evidence: public/src/app/services/RestoreService.js#L14-L37 (restore POST request)
   # Evidence: public/src/app/templates/restore-list.html#L217 (ng-submit formCtrl.restore)

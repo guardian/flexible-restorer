@@ -1,9 +1,19 @@
 import { fn } from 'storybook/test';
 import { mockSnapshots } from '#.storybook/mockData';
 import preview from '#.storybook/preview';
-import type { SnapshotIdViewModel } from '../models/snapshotId';
-import { formatLongDate } from '../utils/dateFormat';
+import type {
+	PublicationState,
+	SnapshotIdViewModel,
+} from '../models/snapshotId';
 import { SnapshotListItem } from './SnapshotListItem';
+import { SnapshotTable } from './SnapshotTable';
+
+const unpublished: PublicationState = {
+	published: false,
+	takenDown: false,
+	scheduledLaunchDate: undefined,
+	embargoedUntil: undefined,
+};
 
 // A snapshot with every optional status off, so each variant shows one field in isolation.
 const plain: SnapshotIdViewModel = {
@@ -12,12 +22,13 @@ const plain: SnapshotIdViewModel = {
 	becauseOfLaunch: false,
 	legallySensitive: false,
 	comments: { defined: undefined, on: false },
-	publishedState: '',
+	publication: unpublished,
 };
 
 const meta = preview.meta({
 	component: SnapshotListItem,
 	args: {
+		id: 'snapshot',
 		snapshot: mockSnapshots[0]!,
 		fallbackRevision: 1,
 		isActive: false,
@@ -25,9 +36,9 @@ const meta = preview.meta({
 	},
 	decorators: [
 		(Story) => (
-			<ol style={{ listStyle: 'none', paddingLeft: 0 }}>
+			<SnapshotTable>
 				<Story />
-			</ol>
+			</SnapshotTable>
 		),
 	],
 });
@@ -58,25 +69,32 @@ export const CommentsOn = meta.story({
 	args: { snapshot: { ...plain, comments: { defined: 'true', on: true } } },
 });
 
-export const CommentsOff = meta.story({
+export const Published = meta.story({
 	args: {
-		snapshot: { ...plain, comments: { defined: 'false', on: false } },
+		snapshot: {
+			...plain,
+			publication: { ...unpublished, published: true },
+		},
 	},
 });
 
-export const Published = meta.story({
-	args: { snapshot: { ...plain, publishedState: 'Published' } },
-});
-
 export const TakenDown = meta.story({
-	args: { snapshot: { ...plain, publishedState: 'Taken down' } },
+	args: {
+		snapshot: {
+			...plain,
+			publication: { ...unpublished, takenDown: true },
+		},
+	},
 });
 
 export const Scheduled = meta.story({
 	args: {
 		snapshot: {
 			...plain,
-			publishedState: `Scheduled  ${formatLongDate(new Date('2026-07-01T09:00:00Z'))}`,
+			publication: {
+				...unpublished,
+				scheduledLaunchDate: new Date('2026-07-01T09:00:00Z'),
+			},
 		},
 	},
 });
@@ -85,7 +103,10 @@ export const Embargoed = meta.story({
 	args: {
 		snapshot: {
 			...plain,
-			publishedState: `Embargoed until ${formatLongDate(new Date('2026-07-01T09:00:00Z'))}`,
+			publication: {
+				...unpublished,
+				embargoedUntil: new Date('2026-07-01T09:00:00Z'),
+			},
 		},
 	},
 });
@@ -102,7 +123,7 @@ export const NoReason = meta.story({
 });
 
 export const UnknownUser = meta.story({
-	args: { snapshot: { ...plain, userEmail: '-' } },
+	args: { snapshot: { ...plain, lastModifiedBy: undefined } },
 });
 
 export const RecentSnapshot = meta.story({
@@ -117,7 +138,12 @@ export const AllStatuses = meta.story({
 			becauseOfLaunch: true,
 			legallySensitive: true,
 			comments: { defined: 'true', on: true },
-			publishedState: 'Published',
+			publication: {
+				published: true,
+				takenDown: false,
+				scheduledLaunchDate: new Date('2026-07-01T09:00:00Z'),
+				embargoedUntil: new Date('2026-07-02T09:00:00Z'),
+			},
 		},
 		isActive: true,
 	},

@@ -11,13 +11,14 @@ import play.api.libs.ws.ahc.AhcWSComponents
 import play.api.mvc.EssentialFilter
 import play.api.routing.Router
 import play.api.BuiltInComponentsFromContext
+import play.filters.csp.CSPComponents
 import router.Routes
 
 import scala.concurrent.ExecutionContext.Implicits.{global as globalExecutionContext}
 
-class AppComponents(context: Context, identity: AppIdentity) extends BuiltInComponentsFromContext(context) with AhcWSComponents with Loggable with AssetsComponents {
+class AppComponents(context: Context, identity: AppIdentity) extends BuiltInComponentsFromContext(context) with AhcWSComponents with Loggable with AssetsComponents with CSPComponents {
 
-  override lazy val httpFilters: Seq[EssentialFilter] = Seq(new HSTSFilter()(materializer, globalExecutionContext))
+  override lazy val httpFilters: Seq[EssentialFilter] = Seq(new HSTSFilter()(materializer, globalExecutionContext), cspFilter)
 
   val config = new AppConfig(configuration, identity)
 

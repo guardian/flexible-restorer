@@ -67,12 +67,11 @@ Feature: Review snapshot list and metadata in version history
 	# Evidence: public/src/app/templates/restore-list.html#L67-L77 (date, relative age, user, reason)
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L31-L34 & #L123-L136 (getCreatedDateHtml/getRelativeDate/getUserEmail)
 
-	Scenario: Launch-related snapshots are highlighted in row and reason styling
+	Scenario: Launch-related snapshots show a Launched badge
 		Given version history data contains a launch-related snapshot reason
 		When I inspect that snapshot row
-		Then the row should be highlighted for launch activity
-		And the reason text should be highlighted for launch activity
-	# Evidence: public/src/app/templates/restore-list.html#L58-L76 (highlight-row & highlight-reason for launches)
+		Then the row should show the launched badge for launch activity
+	# Evidence: public/src/app/templates/restore-list.html#L58-L76 (highlight-row for launches)
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L76-L79 (isBecauseOfLaunch)
 
 	Scenario: Legally sensitive snapshots show the legally sensitive indicator
@@ -93,8 +92,9 @@ Feature: Review snapshot list and metadata in version history
 		Given version history data contains a snapshot with comments disabled
 		When I inspect the status indicators for that row
 		Then I should see the comments off indicator
-	# Evidence: public/src/app/templates/restore-list.html#L97-L105 (comments--off ng-show)
+		And I should not see the comments on indicator
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L86-L95 (commentsEnabled)
+	# Evidence: public/src/app/components/snapshot-sidebar/SnapshotListItem.tsx (Comments off badge)
 
 	Scenario: Published state displays the right status label
 		Given version history data contains published state variations
@@ -106,12 +106,10 @@ Feature: Review snapshot list and metadata in version history
 	# Evidence: public/src/app/templates/restore-list.html#L108-L113 (status--right getPublishedState)
 	# Evidence: public/src/app/models/SnapshotIdModel.js#L97-L121 (getPublishedState)
 
-	Scenario: Delta rows show time difference between consecutive snapshots
+	Scenario: Snapshots are grouped by day under a date row
 		Given version history data has multiple snapshots
-		When I view the delta row between two snapshots
-		Then I should see a relative time difference value between adjacent snapshot dates
-	# Evidence: public/src/app/templates/restore-list.html#L118-L125 (delta-row relative date)
-	# Evidence: public/src/app/models/SnapshotIdModel.js#L123-L125 (getRelativeDate)
+		When I view the date row above a group of snapshots
+		Then I should see the date the snapshots in that group were taken
 
 	Scenario: A snapshot list taller than the viewport scrolls and off-screen rows require scrolling
 		Given version history data has more snapshots than fit in the viewport

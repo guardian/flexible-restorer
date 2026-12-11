@@ -80,14 +80,18 @@ class ViteManifest(devServerBase: Option[String], environment: Environment) {
       )
   }
 
-  /** Module `<script>` tags (with preload hints) for the entry bundle. */
-  def scripts: Html = devServerBase match {
+  /** Module `<script>` tags (with preload hints) for the entry bundle.
+    *
+    * @param nonce CSP nonce applied to the inline dev-server preamble.
+    */
+  def scripts(nonce: Option[String]): Html = devServerBase match {
     case Some(base) =>
       // The React Refresh preamble must be installed before any module loads for
       // @vitejs/plugin-react's fast refresh to work when Play (not Vite) serves
       // the HTML. See the plugin's "backend integration" docs.
+      val nonceAttr = nonce.fold("")(n => s""" nonce="$n"""")
       Html(
-        s"""<script type="module">
+        s"""<script type="module"$nonceAttr>
            |  import RefreshRuntime from '$base/@react-refresh'
            |  RefreshRuntime.injectIntoGlobalHook(window)
            |  window.$$RefreshReg$$ = () => {}
@@ -152,5 +156,5 @@ object ViteManifest {
   private val EntryKey = "public/src/app/main.tsx"
 
   // The favicon rollup input in vite.config.ts, keyed relative to project root.
-  private val FaviconKey = "public/images/fav-versions-32.png"
+  private val FaviconKey = "public/images/Restorer-favicon.png"
 }
