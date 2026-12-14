@@ -10,7 +10,7 @@ object Dependencies {
   )
 
   val guardianDependencies = Seq(
-    "com.gu" %% "pan-domain-auth-play_3-0" % "24.0.0-PREVIEW.introduce-play-free-response-strategy.2026-12-14T1039.55178303",
+    "com.gu" %% "pan-domain-auth-play_3-0" % "24.0.0-PREVIEW.introduce-play-free-response-strategy.2026-12-14T1752.d5545a6f",
     "com.gu" %% "editorial-permissions-client" % "6.0.1",
     "com.gu" %% "simple-configuration-ssm" % "15.0.0"
   )
