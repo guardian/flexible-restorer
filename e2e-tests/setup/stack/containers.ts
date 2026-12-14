@@ -7,6 +7,8 @@ import { LOCALSTACK_IMAGE } from "./docker";
 const LOCALSTACK_PORT = 4566;
 const S3_ENDPOINT_HOST = "s3.localstack";
 export const MOCK_API_PORT = 8080;
+export const RESTORER_PORT = 9000;
+export const RESTORER_HEALTH_PATH = "/management/healthcheck";
 const MOCK_API_HOSTNAMES = [
     "flexible-api.CODE.flexible.gudiscovery",
     "apiv2.CODE.flexible-secondary.gudiscovery",
@@ -55,9 +57,9 @@ export function restorerContainer(
         image: "ghcr.io/guardian/end-to-end-testing/application:sha-69217896554ab5dfef37c78f4a52128d72197777",
         name: `restorer-${randomUUID()}`,
         network,
-        exposedPorts: [{ port: 9000 }, { port: 5173 }],
-        healthCheckPort: 9000,
-        healthCheckPath: "/management/healthcheck",
+        exposedPorts: [{ port: RESTORER_PORT }, { port: 5173 }],
+        healthCheckPort: RESTORER_PORT,
+        healthCheckPath: RESTORER_HEALTH_PATH,
         projectHostPath: projectRoot,
         projectContainerPath: "/app",
         projectExcludePaths: [
@@ -72,6 +74,7 @@ export function restorerContainer(
         ivyCacheDir: process.env.DEVENV_IVY_CACHE_MOUNT_DIR,
         npmCacheDir: process.env.E2E_NPM_CACACHE_DIR,
     })
+        .withWaitStrategy(Wait.forAll([]))
         .withNetworkAliases("restorer")
         .withCommand([
             "bash",
