@@ -33,6 +33,7 @@ export default defineConfig({
     // setup/global-setup.ts) and stop it afterwards, so workers all share one
     // stack instead of each booting their own in parallel.
     globalSetup: path.join(__dirname, "setup/global-setup.ts"),
+    globalTeardown: path.join(__dirname, "setup/global-teardown.ts"),
     outputDir: path.join(targetDir, "test-results"),
     expect: {
         timeout: 10 * 1000,

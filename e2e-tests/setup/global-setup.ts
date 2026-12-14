@@ -1,11 +1,12 @@
-import { createStackDiagnostics } from "@guardian/end-to-end-testing";
+import { createStackDiagnostics, type StackDiagnostics } from "@guardian/end-to-end-testing";
 import path from "path";
 import { E2E_LOG_ROOT } from "./constants";
-import { startLocalStack, stopLocalStack } from "./stack";
 import {
     isStackReachable,
     readSharedStackInfo,
 } from "./shared-stack";
+import { startLocalStack, type LocalStack } from "./stack";
+import { trackSetup } from "./state";
 
 /**
  * Playwright global setup: boot a SINGLE local stack for the whole test run and
@@ -18,12 +19,11 @@ import {
  *   - Otherwise, only start a stack here when `START_LOCAL_INFRA` is set (as
  *     `mise run test` does). Without it, skip the run when no local stack is
  *     available rather than booting one. A stack
- *     started here is stopped by the returned teardown callback. Its details
+ *     started here is stopped by global teardown. Its details
  *     are written to the shared metadata file the worker fixture reads.
  */
-export default async function globalSetup() {
+async function prepareStack(signal: AbortSignal, diagnostics: StackDiagnostics): Promise<LocalStack | undefined> {
     const projectRoot = path.resolve(__dirname, "../..");
-    const diagnostics = createStackDiagnostics(E2E_LOG_ROOT);
 
     const existing = readSharedStackInfo(projectRoot);
     if (existing && (await isStackReachable(existing.baseUrl))) {
@@ -33,6 +33,7 @@ export default async function globalSetup() {
         return;
     }
 
+    signal.throwIfAborted();
     const shouldStartInfra = process.env.START_LOCAL_INFRA === "true";
     if (!shouldStartInfra) {
         diagnostics.log(
@@ -44,6 +45,23 @@ export default async function globalSetup() {
         process.exit(0);
     }
 
-    const stack = await startLocalStack(projectRoot, { diagnostics });
-    return () => stopLocalStack(stack);
+    return startLocalStack(projectRoot, { diagnostics, signal });
+}
+
+export default async function globalSetup(): Promise<void> {
+    const diagnostics = createStackDiagnostics(E2E_LOG_ROOT);
+    const shutdown = new AbortController();
+    const interrupt = (signal: NodeJS.Signals) => shutdown.abort(new Error(`Local stack interrupted by ${signal}`));
+    process.on("SIGINT", interrupt);
+    process.on("SIGTERM", interrupt);
+
+    try {
+        await trackSetup(prepareStack(shutdown.signal, diagnostics));
+    } catch (error) {
+        diagnostics.error("setup:stack", error);
+        throw error;
+    } finally {
+        process.off("SIGINT", interrupt);
+        process.off("SIGTERM", interrupt);
+    }
 }

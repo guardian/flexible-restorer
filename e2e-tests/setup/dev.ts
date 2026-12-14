@@ -15,8 +15,8 @@ async function main() {
     const termination = once(shutdown.signal, "abort");
     const onSignal = () => shutdown.abort(new Error("Local stack interrupted"));
 
-    process.once("SIGINT", onSignal);
-    process.once("SIGTERM", onSignal);
+    process.on("SIGINT", onSignal);
+    process.on("SIGTERM", onSignal);
 
     try {
         stack = await startLocalStack(projectRoot, {
@@ -35,10 +35,13 @@ async function main() {
         process.stdin.resume();
         await termination;
     } finally {
-        process.off("SIGINT", onSignal);
-        process.off("SIGTERM", onSignal);
-        process.stdin.pause();
-        await stopLocalStack(stack);
+        try {
+            process.stdin.pause();
+            await stopLocalStack(stack);
+        } finally {
+            process.off("SIGINT", onSignal);
+            process.off("SIGTERM", onSignal);
+        }
     }
 }
 
