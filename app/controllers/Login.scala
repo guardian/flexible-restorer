@@ -28,10 +28,6 @@ class Login(
     processOAuthCallback()
   }
 
-  def logout: Action[AnyContent] = Action.async { implicit request =>
-    Future(processLogout)
-  }
-
   def authError(message: String): Action[AnyContent] = Action.async { implicit request =>
     Future(Forbidden(views.html.authError(message, viteManifest)))
   }

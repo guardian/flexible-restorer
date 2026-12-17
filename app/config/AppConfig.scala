@@ -56,8 +56,6 @@ class AppConfig(configuration: Configuration, identity: AppIdentity) {
 
   val hostName: String = "https://restorer." + domain
 
-  val corsableDomains: List[String] = allStacks.map(_.composerPrefix)
-
   // Logging
   val kinesisLoggingStream: String = underlyingConfig.getString("logging.stream")
   val kinesisLoggingBufferSize: Int = 1000

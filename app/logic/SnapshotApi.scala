@@ -21,8 +21,6 @@ class SnapshotApi(s3Client: S3Client) extends Loggable {
     getObjectContentJson(snapshotId.key, bucket).map { _.map(Snapshot(snapshotId, _)) }
   }
 
-  def getRawSnapshotInfo(bucket: String, snapshotId: SnapshotId) = getObjectContentRaw(snapshotId.infoKey, bucket)
-
   def getSnapshotInfo(bucket: String, snapshotId: SnapshotId): Attempt[Option[JsValue]] =
     getObjectContentJson(snapshotId.infoKey, bucket)
 
