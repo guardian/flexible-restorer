@@ -1,9 +1,9 @@
-import { setTimeout as delay } from "node:timers/promises";
 import {
     createCleanupTaskRunner, createStackDiagnostics, createStackResourceTracker,
-    createStartupTaskRunner, createTrackedContainerStarter, parallel, sequence, type StackDiagnostics,
+    createStartupTaskRunner, createTrackedContainerStarter, parallel, sequence,
+    waitForHttpReady, withContainerExitWatch, type StackDiagnostics,
 } from "@guardian/end-to-end-testing";
-import { getContainerRuntimeClient, Network, type StartedNetwork, type StartedTestContainer } from "testcontainers";
+import { Network, type StartedNetwork, type StartedTestContainer } from "testcontainers";
 import { E2E_LOG_ROOT } from "../constants";
 import { generatePanDomainKeys } from "../pan-domain-keys";
 import { clearSharedStackInfo, writeSharedStackInfo } from "../shared-stack";
@@ -41,48 +41,14 @@ function requireStartupValue<Value>(value: Value | undefined, name: string): Val
     return value;
 }
 
-// TODO: Extract the cancellable Docker exit watcher to @guardian/end-to-end-testing.
-async function watchRestorerExit(container: StartedTestContainer, signal: AbortSignal, exit: AbortController): Promise<void> {
-    try {
-        const { dockerode } = (await getContainerRuntimeClient()).container;
-        signal.throwIfAborted();
-        const result = await dockerode.getContainer(container.getId()).wait({ abortSignal: signal });
-        if (signal.aborted) return;
-        if (result?.Error?.Message) throw new Error(`Docker wait failed for Restorer: ${result.Error.Message}`);
-        if (!Number.isInteger(result?.StatusCode)) throw new Error("Docker wait did not report a Restorer exit status");
-        exit.abort(new Error(`Restorer container exited with status ${result.StatusCode} during startup`));
-    } catch (error) {
-        if (!signal.aborted) exit.abort(error);
-    }
-}
-
-// TODO: Extract abortable HTTP readiness polling to @guardian/end-to-end-testing; keep the endpoint and expected status here.
-async function waitForRestorer(container: StartedTestContainer, signal: AbortSignal): Promise<void> {
+function waitForRestorer(container: StartedTestContainer, signal: AbortSignal): Promise<void> {
     const url = `http://${container.getHost()}:${container.getMappedPort(RESTORER_PORT)}${RESTORER_HEALTH_PATH}`;
-    const timeoutMs = 10 * 60 * 1_000;
-    const exit = new AbortController();
-    const readiness = AbortSignal.any([signal, exit.signal, AbortSignal.timeout(timeoutMs)]);
-    void watchRestorerExit(container, readiness, exit);
-
-    try {
-        while (true) {
-            readiness.throwIfAborted();
-            const response = await fetch(url, {
-                redirect: "manual",
-                signal: AbortSignal.any([readiness, AbortSignal.timeout(2_000)]),
-            }).catch(() => undefined);
-            await response?.body?.cancel();
-            if (response?.status === 200) return readiness.throwIfAborted();
-            await delay(1_000, undefined, { signal: readiness });
-        }
-    } catch (error) {
-        signal.throwIfAborted();
-        exit.signal.throwIfAborted();
-        if (readiness.aborted) throw new Error(`Restorer health check did not pass within ${timeoutMs / 1_000}s: ${url}`);
-        throw error;
-    } finally {
-        exit.abort();
-    }
+    return withContainerExitWatch(container, { name: "Restorer", signal }, (readinessSignal) =>
+        waitForHttpReady(url, {
+            signal: readinessSignal,
+            timeoutMs: 10 * 60 * 1_000,
+            acceptStatus: (status) => status === 200,
+        }));
 }
 
 export async function startLocalStack(
