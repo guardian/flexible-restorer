@@ -43,7 +43,7 @@ vi.mock("./containers", () => {
         restorerContainer: container(mocks.startRestorer),
     };
 });
-vi.mock("./docker", () => ({ buildStackImages: async () => ({ mockApi: {}, nginx: {} }) }));
+vi.mock("./docker", () => ({ buildStackImages: async () => ({ nginx: {} }) }));
 vi.mock("./seed-s3", () => ({ seedS3: async () => { } }));
 vi.mock("../shared-stack", () => ({
     writeSharedStackInfo: mocks.writeMetadata,

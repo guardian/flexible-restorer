@@ -1,0 +1,10 @@
+{
+    "priority": 10,
+    "request": {
+        "method": "PUT",
+        "urlPathPattern": "/restorer/(content|contentRaw)/[^/]+"
+    },
+    "response": {
+        "status": 204
+    }
+}
