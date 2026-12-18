@@ -83,28 +83,11 @@ export async function buildStackImages(
         return new GenericContainer(tag);
     };
 
-    const [mockApi, nginx] = await Promise.allSettled([
-        build({
-            name: "mock-api",
-            dockerfile: "mock-flexible-api",
-            image: "flexible-restorer-mock-api-e2e",
-            prebuiltImage: process.env.E2E_MOCK_API_IMAGE,
-        }),
-        build({
-            name: "nginx",
-            dockerfile: "nginx",
-            image: "flexible-restorer-nginx-e2e",
-            prebuiltImage: process.env.E2E_NGINX_IMAGE,
-        }),
-    ]);
-
-    if (mockApi.status === "rejected" && nginx.status === "rejected") {
-        throw new AggregateError(
-            [mockApi.reason, nginx.reason],
-            "Both E2E image builds failed: mock-api and nginx",
-        );
-    }
-    if (mockApi.status === "rejected") throw mockApi.reason;
-    if (nginx.status === "rejected") throw nginx.reason;
-    return { mockApi: mockApi.value, nginx: nginx.value };
+    const nginx = await build({
+        name: "nginx",
+        dockerfile: "nginx",
+        image: "flexible-restorer-nginx-e2e",
+        prebuiltImage: process.env.E2E_NGINX_IMAGE,
+    });
+    return { nginx };
 }

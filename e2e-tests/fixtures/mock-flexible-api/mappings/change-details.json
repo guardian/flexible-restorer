@@ -1,0 +1,16 @@
+{
+    "priority": 10,
+    "request": {
+        "method": "GET",
+        "urlPathPattern": "/content/[^/]+/changeDetails"
+    },
+    "response": {
+        "status": 200,
+        "jsonBody": {
+            "data": {
+                "revision": 10,
+                "lastModified": { "date": 1781234474425 }
+            }
+        }
+    }
+}

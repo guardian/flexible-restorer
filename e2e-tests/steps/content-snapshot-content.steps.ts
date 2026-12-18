@@ -538,7 +538,7 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
     await checkControl(page.getByLabel("You are not in content"));
     await checkControl(page.getByLabel("No one else is in the content"));
 
-    // Clear the mock's captured request log so the assertion below only sees the
+    // Clear WireMock's request journal so the assertion below only sees the
     // restore request produced by this submission (the modal's earlier
     // changeDetails calls are discarded).
     await page.request.delete(localStack.mockApiUrl + "/__admin/requests");
@@ -567,29 +567,26 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
     // The restorer first attempts to restore into existing content
     // (PUT /restorer/content/:id, see app/logic/FlexibleApi.scala#restore). The
     // mock returns 204, so this first attempt succeeds and the /restorer/contentRaw
-    // fallback is never made. Poll the mock's captured request log until that
+    // fallback is never made. Poll WireMock's request journal until that
     // restore PUT for this content has been recorded.
-    type MockExchange = {
-        method: string;
-        path: string;
-        responseStatus: number;
-        requestHeaders: Record<string, string | string[] | undefined>;
-        requestBody: string;
+    type ServeEvent = {
+        request: { method: string; url: string; headers: Record<string, string>; body: string };
+        response?: { status: number };
     };
-    let restoreExchange: MockExchange | undefined;
+    let restoreEvent: ServeEvent | undefined;
     await expect
         .poll(
             async () => {
                 const res = await page.request.get(
                     localStack.mockApiUrl + "/__admin/requests",
                 );
-                const exchanges = (await res.json()) as MockExchange[];
-                restoreExchange = exchanges.find(
-                    (exchange) =>
-                        exchange.method === "PUT" &&
-                        exchange.path === `/restorer/content/${contentId}`,
+                const { requests } = (await res.json()) as { requests: ServeEvent[] };
+                restoreEvent = requests.find(
+                    ({ request }) =>
+                        request.method === "PUT" &&
+                        request.url === `/restorer/content/${contentId}`,
                 );
-                return restoreExchange?.responseStatus;
+                return restoreEvent?.response?.status;
             },
             { timeout: timeout },
         )
@@ -597,8 +594,9 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
 
     // The restore PUT must carry the correct information: the signed-in user as a
     // base64 header (see FlexibleApi.scala) and the snapshot body being restored.
-    expect(restoreExchange?.requestHeaders).toHaveProperty("x-gu-user-base64");
-    expect((restoreExchange?.requestBody ?? "").length).toBeGreaterThan(0);
+    const headerNames = Object.keys(restoreEvent?.request.headers ?? {}).map((name) => name.toLowerCase());
+    expect(headerNames).toContain("x-gu-user-base64");
+    expect((restoreEvent?.request.body ?? "").length).toBeGreaterThan(0);
 });
 
 Then(
