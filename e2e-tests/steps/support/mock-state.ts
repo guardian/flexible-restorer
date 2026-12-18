@@ -1,8 +1,8 @@
 import type { APIRequestContext } from "@playwright/test";
 
 /**
- * Reset the mock flexible-content API back to its default state by calling its
- * `POST /__admin/reset` admin endpoint.
+ * Reset the WireMock flexible-content API mock to its file-backed stubs and
+ * clear its request journal via `POST /__admin/reset`.
  *
  * Scenarios tagged `@state-modifying` change the shared mock's state (via
  * `setDestinationChangeDetails`). Because every worker talks to the same mock

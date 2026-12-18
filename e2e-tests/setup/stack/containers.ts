@@ -1,6 +1,5 @@
-import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { ApplicationContainer } from "@guardian/end-to-end-testing";
+import { ApplicationContainer, MockApiContainer } from "@guardian/end-to-end-testing";
 import { GenericContainer, Wait, type StartedNetwork } from "testcontainers";
 import { LOCALSTACK_IMAGE } from "./docker";
 
@@ -39,14 +38,20 @@ export function localStackContainer(projectRoot: string, { network }: ContainerC
         .withStartupTimeout(5 * 60 * 1000);
 }
 
-export function mockApiContainer(image: GenericContainer, { network }: ContainerContext) {
-    return image
-        .withNetwork(network)
+export function mockApiContainer(projectRoot: string, { network }: ContainerContext) {
+    return new MockApiContainer({
+        name: "mock-flexible-api",
+        network,
+        fixtureDir: path.join(projectRoot, "e2e-tests/fixtures/mock-flexible-api"),
+        hostnames: MOCK_API_HOSTNAMES,
+    })
         // Match the app's CODE/DEV hostnames so it reaches the mock without URL overrides.
         .withNetworkAliases(...MOCK_API_HOSTNAMES)
+        // MockApiContainer listens on 80, but the app hard-codes 8080 for the CODE stacks.
+        .withCommand(["--root-dir", "/wiremock-root", "--port", String(MOCK_API_PORT), "--verbose"])
         .withExposedPorts(MOCK_API_PORT)
-        .withWaitStrategy(Wait.forHttp("/__admin/health", MOCK_API_PORT).forStatusCode(200))
-        .withStartupTimeout(2 * 60 * 1000);
+        .withLabels({ "devcontainer.application.port": String(MOCK_API_PORT) })
+        .withWaitStrategy(Wait.forHttp("/__admin/health", MOCK_API_PORT).forStatusCode(200));
 }
 
 export function restorerContainer(
@@ -54,8 +59,7 @@ export function restorerContainer(
     { network, mountLogs, mode }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod" },
 ) {
     return new ApplicationContainer({
-        image: "ghcr.io/guardian/end-to-end-testing/application:sha-69217896554ab5dfef37c78f4a52128d72197777",
-        name: `restorer-${randomUUID()}`,
+        name: "restorer",
         network,
         exposedPorts: [{ port: RESTORER_PORT }, { port: 5173 }],
         healthCheckPort: RESTORER_PORT,
@@ -70,8 +74,6 @@ export function restorerContainer(
             "public/dist",
             ...(!mountLogs ? ["logs"] : []),
         ],
-        coursierCacheDir: process.env.DEVENV_COURSIER_CACHE_MOUNT_DIR,
-        ivyCacheDir: process.env.DEVENV_IVY_CACHE_MOUNT_DIR,
         npmCacheDir: process.env.E2E_NPM_CACACHE_DIR,
     })
         .withWaitStrategy(Wait.forAll([]))

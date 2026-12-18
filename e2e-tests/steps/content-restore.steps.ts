@@ -37,7 +37,7 @@ let loadedDestinations: Array<{ systemId: string; available: boolean }> = [];
 // Three fixtures (each has snapshots in the LocalStack S3 buckets so the version history
 // page renders and the restore modal can open) used to exercise the three
 // destination-row states. The mock flexible-content API is configured per
-// content id (via `changeDetailsByContentId`) so each id's destinations report a
+// content id (via WireMock stubs) so each id's destinations report a
 // different state:
 //   - already has content  -> changeDetails returns a revision + last-modified
 //   - has no content        -> changeDetails returns 200 with empty data
@@ -72,16 +72,44 @@ const DESTINATIONS_LOAD_TIMEOUT = 25 * 1000;
 const BACKGROUND_CONTENT_ID = "568c4110e4b0c73bdb0e52df";
 const CURRENT_SYSTEM_ID = "CODE:flexible-secondary";
 
-/** Point the mock flexible-content API at a per-content changeDetails response. */
+type ChangeDetails = {
+    status?: number;
+    revision?: number | null;
+    lastModified?: number | null;
+    /** Reset the connection so the restorer marks the destination unavailable. */
+    unreachable?: boolean;
+    /** Only reset connections whose Host header contains one of these. */
+    unreachableHosts?: string[];
+};
+
+/** Register WireMock stubs that override changeDetails for one piece of content. */
 async function setDestinationChangeDetails(
     request: APIRequestContext,
     mockApiUrl: string,
     contentId: string,
-    changeDetails: Record<string, unknown>,
+    { status = 200, revision = null, lastModified = null, unreachable, unreachableHosts = [] }: ChangeDetails,
 ): Promise<void> {
-    await request.post(`${mockApiUrl}/__admin/state`, {
-        data: { changeDetailsByContentId: { [contentId]: changeDetails } },
-    });
+    const url = `/content/${contentId}/changeDetails`;
+    const fault = { fault: "CONNECTION_RESET_BY_PEER" };
+    const data = revision !== null && lastModified !== null
+        ? { revision, lastModified: { date: lastModified } }
+        : {};
+    const stubs = [
+        {
+            priority: 5,
+            request: { method: "GET", url },
+            response: unreachable ? fault : status === 200 ? { status, jsonBody: { data } } : { status },
+        },
+        ...unreachableHosts.map((host) => ({
+            priority: 1,
+            request: { method: "GET", url, headers: { Host: { contains: host } } },
+            response: fault,
+        })),
+    ];
+    for (const stub of stubs) {
+        const response = await request.post(`${mockApiUrl}/__admin/mappings`, { data: stub });
+        expect(response.ok()).toBe(true);
+    }
 }
 
 /** Regex matching the restore destinations request the modal issues on open. */

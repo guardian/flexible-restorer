@@ -64,9 +64,9 @@ jobs:
             - name: Verify Chromium can launch
               run: npm --prefix e2e-tests run test:verify-browser
 
-            # Pre-build the mock and nginx images. Buildx restores and saves layers between runs
-            # using the GitHub Actions cache, with a separate scope per image.
-            # The E2E_*_IMAGE variables below reuse the loaded images directly.
+            # Pre-build the nginx image. Buildx restores and saves layers between runs
+            # using the GitHub Actions cache.
+            # The E2E_NGINX_IMAGE variable below reuses the loaded image directly.
             - name: Set up Docker Buildx
               uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -81,7 +81,6 @@ jobs:
             - name: Run e2e tests
               run: npm --prefix e2e-tests run test:ci
               env:
-                  E2E_MOCK_API_IMAGE: flexible-restorer-mock-api-e2e:prebuild
                   E2E_NGINX_IMAGE: flexible-restorer-nginx-e2e:prebuild
 
             # Publish both HTML reports, including captured attachments, after

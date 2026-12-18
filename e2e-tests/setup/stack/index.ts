@@ -19,9 +19,9 @@ export type LocalStack = {
     cookieUrl: string;
     panDomainPrivateKey: string;
     /**
-     * Base URL of the configurable mock flexible-content API, mapped to the
-     * host. POST to `${mockApiUrl}/__admin/state` to change what restore
-     * destination/restore calls return at runtime.
+     * Base URL of the WireMock flexible-content API mock, mapped to the
+     * host. Use its `/__admin` API to change what restore destination/restore
+     * calls return at runtime.
      */
     mockApiUrl: string;
     stop: () => Promise<void>;
@@ -136,8 +136,7 @@ export async function startLocalStack(
             ]),
             parallel("Application and mock", [
                 step("start:mock-api", async (ctx) => {
-                    const images = requireStartupValue(ctx.images, "images");
-                    const mock = await startContainer("mock-api", mockApiContainer(images.mockApi, containerContext(ctx)));
+                    const mock = await startContainer("mock-api", mockApiContainer(projectRoot, containerContext(ctx)));
                     ctx.mockApiUrl = `http://${mock.getHost()}:${mock.getMappedPort(MOCK_API_PORT)}`;
                 }),
                 sequence("Restorer", [
