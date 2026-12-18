@@ -1,34 +1,30 @@
 import { createStackDiagnostics, type StackDiagnostics } from "@guardian/end-to-end-testing";
 import path from "path";
-import { E2E_LOG_ROOT } from "./constants";
+import { E2E_LOG_ROOT, stackUrls } from "./constants";
 import {
-    isStackReachable,
+    checkSharedStack,
     readSharedStackInfo,
 } from "./shared-stack";
 import { startLocalStack, type LocalStack } from "./stack";
 import { trackSetup } from "./state";
 
 /**
- * Playwright global setup: boot a SINGLE local stack for the whole test run and
- * publish its connection details, so every worker reuses that one stack instead
- * of each booting its own in parallel.
- *
- * Behaviour:
- *   - If a stack started via `mise run dev:local` is already running, reuse it
- *     and leave its lifecycle to that process (we do not stop it in teardown).
- *   - Otherwise, only start a stack here when `START_LOCAL_INFRA` is set (as
- *     `mise run test` does). Without it, skip the run when no local stack is
- *     available rather than booting one. A stack
- *     started here is stopped by global teardown. Its details
- *     are written to the shared metadata file the worker fixture reads.
+ * Probe before reading metadata. Reuse a healthy stack only outside CI and
+ * with its signing key. If every probe gets a connection refusal, start a
+ * stack only when START_LOCAL_INFRA is true; otherwise skip the run.
+ * Fail on any other probe result.
+ * Teardown stops only a stack started here.
  */
 async function prepareStack(signal: AbortSignal, diagnostics: StackDiagnostics): Promise<LocalStack | undefined> {
     const projectRoot = path.resolve(__dirname, "../..");
 
-    const existing = readSharedStackInfo(projectRoot);
-    if (existing && (await isStackReachable(existing.baseUrl))) {
+    if (await checkSharedStack(signal) === "healthy") {
+        if (process.env.CI) throw new Error("A healthy Restorer stack is already running. CI requires a fresh stack.");
+        if (!readSharedStackInfo(projectRoot)) {
+            throw new Error("The Restorer stack is healthy but its PanDomain signing key is missing or unreadable. Restart the local stack before retrying.");
+        }
         diagnostics.log(
-            `Reusing already-running local stack at ${existing.baseUrl}; teardown will leave it running`,
+            `Reusing already-running local stack at ${stackUrls().baseUrl}; teardown will leave it running`,
         );
         return;
     }
