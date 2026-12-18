@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Match guardian/actions-ecr/push's source selection in CI. Locally the fresh
+# build only needs to look at restorer2.
+restorer_tags=$(docker images --format '{{.Repository}}:{{.Tag}}' restorer2)
+repository_tags=
+if [[ $# == 1 ]]; then
+    repository_tags=$(docker images --format '{{.Repository}}:{{.Tag}}' "$1")
+fi
+mapfile -t tags < <(printf '%s\n' "$restorer_tags" "$repository_tags" | grep -v '^$')
+if [[ ${#tags[@]} != 1 ]]; then
+    echo "Expected exactly one local tag under restorer2${1:+ or $1}; found ${#tags[@]}:" >&2
+    printf '%s\n' "${tags[@]}" >&2
+    exit 1
+fi
+
+id=$(docker image inspect --format '{{.Id}}' "${tags[0]}")
+if [[ ! "$id" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    echo "Expected a full local image ID for ${tags[0]}; found '$id'" >&2
+    exit 1
+fi
+printf '%s %s\n' "${tags[0]}" "$id"

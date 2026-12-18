@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+image=${1:-}
+sha256='sha256:[0-9a-f]{64}'
+repository='([a-z0-9][a-z0-9.-]*:[0-9]+/)?[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)*'
+if [[ $# != 1 || ! "$image" =~ ^((sha256:)?[0-9a-f]{64}|${repository}@${sha256})$ ]]; then
+    echo "Usage: $0 FULL_LOCAL_IMAGE_ID | REPOSITORY@sha256:DIGEST" >&2
+    exit 2
+fi
+
+engine=$(timeout 30s docker info --format '{{.OSType}}/{{.Architecture}}')
+case "$engine" in
+    linux/aarch64|linux/arm64) platform=linux/arm64 ;;
+    linux/x86_64|linux/amd64) platform=linux/amd64 ;;
+    *) echo "Unsupported Docker engine platform: $engine" >&2; exit 1 ;;
+esac
+
+inspect=(timeout 30s docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}}')
+if [[ "$image" == *@* ]]; then
+    if ! resolved=$("${inspect[@]}" "$image" 2>/dev/null); then
+        timeout --kill-after=30s 5m docker pull --platform "$platform" "$image"
+        resolved=$("${inspect[@]}" "$image")
+    fi
+else
+    resolved=$("${inspect[@]}" "sha256:${image#sha256:}")
+fi
+read -r image_id image_platform <<< "$resolved"
+if [[ ! "$image_id" =~ ^${sha256}$ || "$image_platform" != "$platform" ]]; then
+    echo "Expected a $platform image for $image; resolved '$resolved'" >&2
+    exit 1
+fi
+echo "Smoke candidate: $image -> $image_id ($image_platform)"
+
+if [[ ! -x e2e-tests/node_modules/.bin/tsx ]]; then
+    npm --prefix e2e-tests ci
+fi
+
+# Leave time for tracked cleanup after the startup deadline, even if Docker stalls.
+# A registry prefix would rewrite the bare local ID passed to Testcontainers.
+unset TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX
+exec timeout --kill-after=2m 15m e2e-tests/node_modules/.bin/tsx e2e-tests/setup/smoke.ts "$image_id"

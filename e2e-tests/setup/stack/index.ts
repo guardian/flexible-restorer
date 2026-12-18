@@ -87,9 +87,17 @@ async function waitForRestorer(container: StartedTestContainer, signal: AbortSig
 
 export async function startLocalStack(
     projectRoot: string,
-    options: { hostPort?: number; mountLogs?: boolean; mode?: "dev" | "prod"; diagnostics?: StackDiagnostics; signal?: AbortSignal } = {},
+    options: {
+        hostPort?: number;
+        mountLogs?: boolean;
+        mode?: "dev" | "prod";
+        packagedImageId?: string;
+        diagnostics?: StackDiagnostics;
+        signal?: AbortSignal;
+    } = {},
 ): Promise<LocalStack> {
-    const { hostPort, mountLogs = false, mode = "dev" } = options;
+    const { hostPort, mountLogs = false, mode = "dev", packagedImageId } = options;
+    const shareStack = packagedImageId === undefined;
     const diagnostics = options.diagnostics ?? createStackDiagnostics(E2E_LOG_ROOT);
     const resources = createStackResourceTracker();
     const startup = new AbortController();
@@ -112,7 +120,7 @@ export async function startLocalStack(
     });
 
     let cleanup: Promise<void> | undefined;
-    const stop = () => cleanup ??= cleanupLocalStack(projectRoot, resources, diagnostics);
+    const stop = () => cleanup ??= cleanupLocalStack(projectRoot, resources, diagnostics, shareStack);
 
     if (shutdown?.aborted) onAbort();
     else shutdown?.addEventListener("abort", onAbort, { once: true });
@@ -143,7 +151,7 @@ export async function startLocalStack(
                 sequence("Restorer", [
                     step("start:restorer", async (ctx) => {
                         ctx.restorer = await startContainer("restorer",
-                            restorerContainer(projectRoot, { ...containerContext(ctx), mountLogs, mode }));
+                            restorerContainer(projectRoot, { ...containerContext(ctx), mountLogs, mode, packagedImageId }));
                     }),
                     step("check:restorer", (ctx) =>
                         waitForRestorer(requireStartupValue(ctx.restorer, "Restorer container"), startup.signal)),
@@ -165,12 +173,12 @@ export async function startLocalStack(
                     throw new Error("Proxy cookie endpoint did not set an authentication cookie and redirect");
                 }
             }),
-            step("publish:stack", async (ctx) => writeSharedStackInfo(projectRoot, {
+            ...(shareStack ? [step("publish:stack", async (ctx) => writeSharedStackInfo(projectRoot, {
                 baseUrl: requireStartupValue(ctx.baseUrl, "base URL"),
                 panDomainPrivateKey: panDomainKeys.privateKeyPem,
                 mockApiUrl: requireStartupValue(ctx.mockApiUrl, "mock API URL"),
                 runId: diagnostics.runId,
-            })),
+            }))] : []),
         ])], {}, shutdown);
         const baseUrl = requireStartupValue(ctx.baseUrl, "base URL");
         diagnostics.log(`stack ready at ${baseUrl}`);
@@ -196,13 +204,14 @@ async function cleanupLocalStack(
     projectRoot: string,
     resources: ReturnType<typeof createStackResourceTracker>,
     diagnostics: StackDiagnostics,
+    shareStack: boolean,
 ): Promise<void> {
     const { step, run, ownedResourceSteps } = createCleanupTaskRunner(diagnostics);
     try {
         if (diagnostics.live) console.log();
         const failures = await run([sequence("Cleanup", [
             ...ownedResourceSteps(resources),
-            step("remove:metadata", async () => clearSharedStackInfo(projectRoot, diagnostics.runId)),
+            ...(shareStack ? [step("remove:metadata", async () => clearSharedStackInfo(projectRoot, diagnostics.runId))] : []),
         ])], {});
         if (failures > 0) throw new Error(`Stack cleanup failed. See ${diagnostics.directory}/stack.log`);
     } finally {
