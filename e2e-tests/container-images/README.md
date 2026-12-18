@@ -46,9 +46,8 @@ flowchart TB
 - **TLS is terminated once, by the host's `dev-nginx`.** It serves the trusted
   `restorer.local.dev-gutools.co.uk` domain and proxies **plain HTTP** to the
   container, so the local nginx listens on `:80` (not `:443`).
-- The devcontainer publishes the nginx container's port `80` to host port `9000`
-  (fixed for `dev:local`; dynamic in the e2e suite). `dev-nginx` proxies to that
-  port.
+- Both `dev:local` and the e2e suite publish the nginx container's port `80` to
+  fixed host port `9000`. `dev-nginx` proxies to that port.
 - **`/cookie`** is served same-origin with the app. It returns a prebaked
   pan-domain auth cookie (generated from the static local test key at image build
   time — see [`generate-pan-domain-cookie.ts`](./generate-pan-domain-cookie.ts))

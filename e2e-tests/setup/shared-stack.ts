@@ -1,21 +1,20 @@
 import fs from "fs";
 import path from "path";
 import { randomUUID } from "node:crypto";
+import { stackUrls } from "./constants";
 
 /**
  * Helpers for sharing a long-running local stack (started via
  * `mise run dev:local`) with the e2e tests.
  *
- * When `dev:local` boots, it writes the running stack's connection details to
+ * When `dev:local` boots, it writes the running stack's signing key to
  * a gitignored metadata file. The e2e fixture can then reuse that stack instead
  * of building images and booting fresh containers on every run, which makes the
  * inner dev loop much faster while iterating on tests.
  */
 
 export type SharedStackInfo = {
-    baseUrl: string;
     panDomainPrivateKey: string;
-    mockApiUrl: string;
     runId?: string;
 };
 
@@ -58,49 +57,63 @@ export function readSharedStackInfo(
 
     try {
         const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
-        if (
-            parsed &&
-            typeof parsed.baseUrl === "string" &&
-            typeof parsed.panDomainPrivateKey === "string" &&
-            typeof parsed.mockApiUrl === "string"
-        ) {
+        if (typeof parsed?.panDomainPrivateKey === "string" && parsed.panDomainPrivateKey.length > 0) {
             return parsed as SharedStackInfo;
         }
     } catch {
-        // Treat a missing, corrupt or unreadable file as "no shared stack".
+        // Missing or unreadable credentials do not tell us whether the stack is running.
     }
 
     return undefined;
 }
 
-/**
- * Returns true if the given base URL responds to an HTTP request. Any HTTP
- * status (including 401/403 from auth) counts as reachable — we only care that
- * the stack is up and accepting connections.
- *
- * Retries a few times because a stack started with `mise run dev:local` runs Play
- * in dev mode (`sbt run`), which recompiles on the next request after a source
- * change. That first post-change request can take longer than a single attempt's
- * timeout, so a bare check would spuriously report the stack as down.
- */
-export async function isStackReachable(
-    baseUrl: string,
-    { attemptTimeoutMs = 3000, attempts = 5 }: {
-        attemptTimeoutMs?: number;
-        attempts?: number;
-    } = {},
-): Promise<boolean> {
-    for (let attempt = 0; attempt < attempts; attempt++) {
-        try {
-            await fetch(baseUrl, {
-                method: "GET",
-                redirect: "manual",
-                signal: AbortSignal.timeout(attemptTimeoutMs),
-            });
-            return true;
-        } catch {
-            // Retry: a timeout here is most likely an in-progress recompile.
-        }
+function connectionRefused(error: unknown): boolean {
+    if (error instanceof AggregateError) {
+        return error.errors.length > 0 && error.errors.every(connectionRefused);
     }
-    return false;
+    return error instanceof Error && (
+        ("code" in error && error.code === "ECONNREFUSED") || connectionRefused(error.cause)
+    );
+}
+
+async function probeEndpoint(baseUrl: string, healthPath: string, signal: AbortSignal, attempts = 1) {
+    let failure = "connection refused";
+    let refused = true;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+        signal.throwIfAborted();
+        try {
+            const response = await fetch(new URL(healthPath, baseUrl), {
+                redirect: "manual",
+                signal: AbortSignal.any([signal, AbortSignal.timeout(3_000)]),
+            });
+            await response.body?.cancel().catch(() => undefined);
+            signal.throwIfAborted();
+            if (response.status === 200) return { state: "healthy" as const };
+            failure = `HTTP ${response.status}`;
+        } catch (error) {
+            signal.throwIfAborted();
+            if (connectionRefused(error)) break;
+            failure = error instanceof Error ? error.message : String(error);
+        }
+        refused = false;
+    }
+    return { state: refused ? "refused" as const : "unavailable" as const, failure };
+}
+
+export async function checkSharedStack(signal: AbortSignal): Promise<"healthy" | "none"> {
+    const { baseUrl, mockApiUrl, localStackUrl } = stackUrls();
+    const [restorer, mockApi, localStack] = await Promise.all([
+        probeEndpoint(baseUrl, "/management/healthcheck", signal, 5),
+        probeEndpoint(mockApiUrl, "/__admin/health", signal),
+        probeEndpoint(localStackUrl, "/_localstack/health", signal),
+    ]);
+    if (restorer.state === "healthy" && mockApi.state === "healthy" && localStack.state === "healthy") return "healthy";
+    if (restorer.state === "refused" && mockApi.state === "refused" && localStack.state === "refused") return "none";
+
+    const failures = [
+        restorer.state === "healthy" ? undefined : `Restorer via nginx: ${restorer.failure}`,
+        mockApi.state === "healthy" ? undefined : `mock API: ${mockApi.failure}`,
+        localStack.state === "healthy" ? undefined : `LocalStack: ${localStack.failure}`,
+    ].filter(Boolean).join(", ");
+    throw new Error(`Existing local stack is not healthy (${failures}). Wait for it or stop it before retrying.`);
 }

@@ -20,7 +20,6 @@ async function main() {
 
     try {
         stack = await startLocalStack(projectRoot, {
-            hostPort: 9000,
             // Surface the restorer's logs/application.log on the host.
             mountLogs: true,
             mode,

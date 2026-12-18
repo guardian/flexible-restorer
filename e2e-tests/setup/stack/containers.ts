@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { ApplicationContainer } from "@guardian/end-to-end-testing";
+import { HOST_PORTS } from "../constants";
 import { GenericContainer, Wait, type StartedNetwork } from "testcontainers";
 import { LOCALSTACK_IMAGE } from "./docker";
 
@@ -34,7 +35,7 @@ export function localStackContainer(projectRoot: string, { network }: ContainerC
         .withBindMounts([
             { source: path.join(projectRoot, "e2e-tests/fixtures"), target: "/fixtures", mode: "ro" },
         ])
-        .withExposedPorts(LOCALSTACK_PORT)
+        .withExposedPorts({ container: LOCALSTACK_PORT, host: HOST_PORTS.localStack })
         .withWaitStrategy(Wait.forSuccessfulCommand("awslocal s3api list-buckets"))
         .withStartupTimeout(5 * 60 * 1000);
 }
@@ -44,7 +45,7 @@ export function mockApiContainer(image: GenericContainer, { network }: Container
         .withNetwork(network)
         // Match the app's CODE/DEV hostnames so it reaches the mock without URL overrides.
         .withNetworkAliases(...MOCK_API_HOSTNAMES)
-        .withExposedPorts(MOCK_API_PORT)
+        .withExposedPorts({ container: MOCK_API_PORT, host: HOST_PORTS.mockApi })
         .withWaitStrategy(Wait.forHttp("/__admin/health", MOCK_API_PORT).forStatusCode(200))
         .withStartupTimeout(2 * 60 * 1000);
 }
@@ -93,12 +94,11 @@ export function restorerContainer(
 
 export function nginxContainer(
     image: GenericContainer,
-    { network, hostPort }: ContainerContext & { hostPort?: number },
+    { network }: ContainerContext,
 ) {
     return image
         .withNetwork(network)
-        // CI uses a dynamic port; local dev uses the port forwarded by the devcontainer.
-        .withExposedPorts(hostPort ? { container: 80, host: hostPort } : 80)
+        .withExposedPorts({ container: 80, host: HOST_PORTS.nginx })
         .withStartupTimeout(2 * 60 * 1000)
         .withWaitStrategy(Wait.forHttp("/management/healthcheck", 80).forStatusCode(200));
 }
