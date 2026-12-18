@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { ApplicationContainer } from "@guardian/end-to-end-testing";
 import { GenericContainer, Wait, type StartedNetwork } from "testcontainers";
@@ -54,8 +53,7 @@ export function restorerContainer(
     { network, mountLogs, mode }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod" },
 ) {
     return new ApplicationContainer({
-        image: "ghcr.io/guardian/end-to-end-testing/application:sha-69217896554ab5dfef37c78f4a52128d72197777",
-        name: `restorer-${randomUUID()}`,
+        name: "restorer",
         network,
         exposedPorts: [{ port: RESTORER_PORT }, { port: 5173 }],
         healthCheckPort: RESTORER_PORT,
@@ -70,8 +68,6 @@ export function restorerContainer(
             "public/dist",
             ...(!mountLogs ? ["logs"] : []),
         ],
-        coursierCacheDir: process.env.DEVENV_COURSIER_CACHE_MOUNT_DIR,
-        ivyCacheDir: process.env.DEVENV_IVY_CACHE_MOUNT_DIR,
         npmCacheDir: process.env.E2E_NPM_CACACHE_DIR,
     })
         .withWaitStrategy(Wait.forAll([]))
