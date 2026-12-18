@@ -41,20 +41,79 @@ jobs:
               run: |
                   sbt clean compile test Docker/publishLocal
 
+            - name: Smoke packaged image
+              id: smoke-image
+              shell: bash
+              run: |
+                  candidate=$(./smoke/select-local-image "$GITHUB_REPOSITORY")
+                  read -r tag id <<< "$candidate"
+                  platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$id")
+                  if [[ "$platform" != linux/arm64 ]]; then
+                      echo "Expected a linux/arm64 candidate, got $platform for $id" >&2
+                      exit 1
+                  fi
+                  echo "Testing publish candidate: $tag -> $id"
+                  ./smoke/run "$id"
+                  echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
+                  echo "id=$id" >> "$GITHUB_OUTPUT"
+
+            - name: Recheck publish candidate
+              shell: bash
+              env:
+                  SMOKED_CANDIDATE: ${{ steps.smoke-image.outputs.candidate }}
+              run: |
+                  candidate=$(./smoke/select-local-image "$GITHUB_REPOSITORY")
+                  if [[ "$candidate" != "$SMOKED_CANDIDATE" ]]; then
+                      echo "Publish candidate changed: tested '$SMOKED_CANDIDATE'; found '$candidate'" >&2
+                      exit 1
+                  fi
+                  echo "Publishing tested candidate: $candidate"
+
+            - name: Publish Image
+              uses: guardian/actions-ecr/push@1b5a5070838c494e90a4492f15f69c3f83247ef4 # v1.1.0
+              id: publish-image
+              with:
+                  roleArn: ${{ secrets.GU_ARTIFACTS_ROLE_ARN }}
+                  githubToken: ${{ secrets.GITHUB_TOKEN }}
+                  app: restorer2
+
+            - name: Verify published image
+              shell: bash
+              env:
+                  IMAGE_URI: ${{ steps.publish-image.outputs.imageUri }}
+                  IMAGE_DIGEST: ${{ steps.publish-image.outputs.imageDigest }}
+                  SMOKED_ID: ${{ steps.smoke-image.outputs.id }}
+              run: |
+                  if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ || "$IMAGE_URI" != ?*@"$IMAGE_DIGEST" ]]; then
+                      echo "Publish Image did not return a URI matching its manifest digest" >&2
+                      exit 1
+                  fi
+
+                  manifest=$(docker buildx imagetools inspect --raw "$IMAGE_URI")
+                  arm64_digest=$IMAGE_DIGEST
+                  if jq -e 'has("manifests")' <<< "$manifest" >/dev/null; then
+                      arm64_digest=$(jq -er '
+                          [.manifests[] | select(.platform.os == "linux" and .platform.architecture == "arm64")]
+                          | if length == 1 then .[0].digest else error("Expected exactly one linux/arm64 manifest") end
+                      ' <<< "$manifest")
+                      [[ "$arm64_digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+                      manifest=$(docker buildx imagetools inspect --raw "${IMAGE_URI%@*}@$arm64_digest")
+                  fi
+                  # The classic store reports the config digest; the containerd
+                  # store can report the manifest or index digest.
+                  pushed_id=$(jq -er '.config.digest' <<< "$manifest")
+                  if [[ "$pushed_id" != "$SMOKED_ID" && "$arm64_digest" != "$SMOKED_ID" && "$IMAGE_DIGEST" != "$SMOKED_ID" ]]; then
+                      echo "Published $IMAGE_URI has ARM64 manifest $arm64_digest and config $pushed_id; smoked $SMOKED_ID" >&2
+                      exit 1
+                  fi
+                  echo "Verified published linux/arm64 manifest: $IMAGE_URI -> $arm64_digest (config $pushed_id)"
+
             - name: Setup Node (CDK)
               uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version-file: 'cdk/.nvmrc'
                   cache: npm
                   cache-dependency-path: 'cdk/package-lock.json'
-
-            - name: Publish Image
-              uses: guardian/actions-ecr/push@1b5a5070838c494e90a4492f15f69c3f83247ef4 # v1.1.0
-              id: publish-image
-              with:
-                roleArn: ${{ secrets.GU_ARTIFACTS_ROLE_ARN }}
-                githubToken: ${{ secrets.GITHUB_TOKEN }}
-                app: restorer2
 
             - name: CDK build
               working-directory: cdk
