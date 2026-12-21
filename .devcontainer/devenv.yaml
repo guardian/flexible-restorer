@@ -21,9 +21,6 @@ modules:
   # Optional: Ports to forward
 forwardPorts:
   - 9000 # same port on host and container
-  - 5173 # Vite dev server (mise run dev:local)
-  - 9323 # Playwright UI server (mise run test:ui)
-#   - "8000:9000"  # hostPort:containerPort
 
 # Optional: Mount directories from host to container
 # mounts:
@@ -33,6 +30,17 @@ forwardPorts:
 # plugins:
 #   vscode: []
 #   intellij: []
+
+runArgs:
+  - "-p"
+  - "80"
+  - "-p"
+  - "9323"
+  - "-p"
+  - "9324"
+  - "--label"
+  - "chekov.aliases.80=restorer,restorer-vite,chekov.restorer,oidc.restorer"
+
 
 # Optional: Commands to run after container creation
 # Each command has a 'cmd' field and a 'workingDirectory' field
