@@ -69,21 +69,13 @@ export function mockApiContainer(projectRoot: string, { network }: ContainerCont
         name: "mock-flexible-api",
         network,
         fixtureDir: path.join(projectRoot, "e2e-tests/fixtures/mock-flexible-api"),
-        hostnames: MOCK_API_HOSTNAMES,
+        hostnames: [MOCK_API_HOSTNAME],
+        // The app hard-codes 8080 for the CODE stacks.
+        port: MOCK_API_PORT,
     })
         // The restorer calls the mock directly under its CODE/DEV hostnames.
         .withNetworkAliases(...MOCK_API_HOSTNAMES)
-        // MockApiContainer listens on 80, but the app hard-codes 8080 for the CODE stacks.
-        .withCommand(["--root-dir", "/wiremock-root", "--port", String(MOCK_API_PORT), "--verbose"])
-        .withExposedPorts({ container: MOCK_API_PORT, host: HOST_PORTS.mockApi })
-        // Name the 8080 route; Chekov otherwise prefixes routes with host ports when several are exposed.
-        .withLabels({
-            "devcontainer.metadata": JSON.stringify([{
-                forwardPorts: [MOCK_API_PORT],
-                portsAttributes: { [MOCK_API_PORT]: { label: MOCK_API_HOSTNAME } },
-            }]),
-        })
-        .withWaitStrategy(Wait.forHttp("/__admin/health", MOCK_API_PORT).forStatusCode(200));
+        .withExposedPorts({ container: MOCK_API_PORT, host: HOST_PORTS.mockApi });
 }
 
 export function oidcProviderContainer(
