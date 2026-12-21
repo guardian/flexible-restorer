@@ -63,7 +63,6 @@ e2e-tests/
 		global-setup.ts         Playwright stack setup and cleanup
 		shared-stack.ts         Reuse a running stack
 		dev.ts                  Long-running local stack
-		local-ca.ts             mkcert CA lookup and Node trust
 		stack/
 			index.ts              Startup and teardown order
 			containers.ts         Container definitions and Chekov hostnames

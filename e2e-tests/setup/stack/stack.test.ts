@@ -47,7 +47,6 @@ vi.mock("./containers", () => {
         restorerContainer: container(mocks.startRestorer),
     };
 });
-vi.mock("../local-ca", () => ({ trustLocalCa: () => { } }));
 vi.mock("./seed-s3", () => ({ seedS3: async () => { } }));
 vi.mock("../shared-stack", () => ({
     writeSharedStackInfo: mocks.writeMetadata,

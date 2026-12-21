@@ -61,8 +61,8 @@ flowchart TB
 - **The restorer calls the mock directly** on its hard-coded
   `*.gudiscovery:8080` hostnames, which are Docker network aliases.
 - **TLS trust:** Chromium trusts the mkcert CA through the NSS database that
-  `mkcert -install` populates. Node processes trust it via
-  [`local-ca.ts`](../setup/local-ca.ts).
+  `mkcert -install` populates. Node trusts it from the system store that
+  `mkcert -install` also updates, via `NODE_USE_SYSTEM_CA=1` in the npm scripts.
 - **Signing in:** tests sign in through the app's OAuth flow against
   `OidcProviderContainer`, using the users in
   [`users.json`](../fixtures/oidc-provider/users.json). The container also runs a

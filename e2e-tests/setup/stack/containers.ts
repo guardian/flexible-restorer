@@ -1,8 +1,8 @@
+import os from "node:os";
 import path from "node:path";
 import { ApplicationContainer, ChekovContainer, LocalAwsContainer, MockApiContainer, OidcProviderContainer } from "@guardian/end-to-end-testing";
-import { BASE_DOMAIN,HOST_PORTS } from "../constants";
+import { BASE_DOMAIN, HOST_PORTS } from "../constants";
 import { Wait, type StartedNetwork } from "testcontainers";
-import { mkcertCaRoot, mkcertRootCertFile } from "../local-ca";
 
 const LOCALSTACK_PORT = 4566;
 const LOCALSTACK_HOSTNAME = "localstack.restorer";
@@ -31,6 +31,10 @@ const routeUrl = (hostname: string) => `https://${hostname}.${BASE_DOMAIN}`;
 export const RESTORER_URL = routeUrl(RESTORER_HOSTNAME);
 export const MOCK_API_URL = routeUrl(MOCK_API_HOSTNAME);
 
+const MKCERT_ROOT_DIR = path.join(os.homedir(), ".local/share/mkcert");
+const CA_ROOT_CERT_FILE = path.join(MKCERT_ROOT_DIR, "rootCA.pem");
+const CA_ROOT_KEY_FILE = path.join(MKCERT_ROOT_DIR, "rootCA-key.pem");
+
 type ContainerContext = {
     network: StartedNetwork;
 };
@@ -41,7 +45,7 @@ export function chekovContainer({ network, logsDir }: ContainerContext & { logsD
         network,
         hostnames: ["chekov.restorer"],
         baseDomain: BASE_DOMAIN,
-        mkcertRootCertDir: mkcertCaRoot(),
+        mkcertRootCertDir: MKCERT_ROOT_DIR,
         logsDir,
     });
 }
@@ -96,8 +100,8 @@ export function oidcProviderContainer(
         clientId: OIDC_CLIENT_ID,
         clientSecret: OIDC_CLIENT_SECRET,
         twoFactorAuthGroupId: TWO_FACTOR_AUTH_GROUP_ID,
-        caRootCertFile: mkcertRootCertFile(),
-        caRootKeyFile: path.join(mkcertCaRoot(), "rootCA-key.pem"),
+        caRootCertFile: CA_ROOT_CERT_FILE,
+        caRootKeyFile: CA_ROOT_KEY_FILE,
     });
     return publishPorts ? container.withExposedPorts({ container: OIDC_PORT, host: OIDC_HOST_PORT }) : container;
 }
@@ -127,7 +131,7 @@ export function restorerContainer(
             "public/dist",
             ...(!mountLogs ? ["logs"] : []),
         ],
-        caRootCertFile: mkcertRootCertFile(),
+        caRootCertFile: CA_ROOT_CERT_FILE,
         baseDomain: BASE_DOMAIN,
         npmCacheDir: process.env.E2E_NPM_CACACHE_DIR,
     })

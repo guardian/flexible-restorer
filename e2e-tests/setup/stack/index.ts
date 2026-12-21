@@ -5,7 +5,6 @@ import {
 } from "@guardian/end-to-end-testing";
 import { Network, type StartedNetwork, type StartedTestContainer } from "testcontainers";
 import { E2E_LOG_ROOT, stackUrls } from "../constants";
-import { trustLocalCa } from "../local-ca";
 import { generatePanDomainKeys } from "../pan-domain-keys";
 import { clearSharedStackInfo, writeSharedStackInfo } from "../shared-stack";
 import {
@@ -65,7 +64,6 @@ export async function startLocalStack(
     // to the Ryuk reaper ("Failed to connect to Reaper"). Pin the host unless a
     // caller/CI has set it explicitly.
     process.env.TESTCONTAINERS_HOST_OVERRIDE ??= "localhost";
-    trustLocalCa();
 
     const { baseUrl, mockApiUrl } = stackUrls();
     const panDomainKeys = generatePanDomainKeys();
