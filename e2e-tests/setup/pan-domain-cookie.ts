@@ -1,3 +1,5 @@
+import { BASE_DOMAIN } from "./constants";
+
 const { createCookie } =
     require("@guardian/pan-domain-node/dist/src/panda") as {
         createCookie: (
@@ -34,6 +36,14 @@ export const roles = {
 } as const;
 
 export type Role = keyof typeof roles;
+
+/** Matches the cookie pan-domain re-issues on every response, so setting a new role replaces it. */
+export const panDomainCookieScope = {
+    domain: `.${BASE_DOMAIN}`,
+    path: "/",
+    secure: true,
+    httpOnly: true,
+} as const;
 
 function formatPrivateKeyForSigning(rawPrivateKey: string): string {
     const trimmedKey = rawPrivateKey.trim();

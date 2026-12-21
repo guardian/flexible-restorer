@@ -5,22 +5,21 @@ import {
 } from "@guardian/end-to-end-testing";
 import { Network, type StartedNetwork, type StartedTestContainer } from "testcontainers";
 import { E2E_LOG_ROOT, stackUrls } from "../constants";
+import { trustLocalCa } from "../local-ca";
 import { generatePanDomainKeys } from "../pan-domain-keys";
 import { clearSharedStackInfo, writeSharedStackInfo } from "../shared-stack";
 import {
-    localStackContainer, mockApiContainer, nginxContainer, restorerContainer,
+    chekovContainer,localStackContainer, mockApiContainer, restorerContainer,
     RESTORER_HEALTH_PATH, RESTORER_PORT,
 } from "./containers";
-import { buildStackImages } from "./docker";
 import { seedS3 } from "./seed-s3";
 
 export type LocalStack = {
     baseUrl: string;
-    cookieUrl: string;
     panDomainPrivateKey: string;
     /**
-     * Base URL of the WireMock flexible-content API mock, mapped to the
-     * host. Use its `/__admin` API to change what restore destination/restore
+     * Base URL of the WireMock flexible-content API mock, routed by Chekov.
+     * Use its `/__admin` API to change what restore destination/restore
      * calls return at runtime.
      */
     mockApiUrl: string;
@@ -29,7 +28,6 @@ export type LocalStack = {
 
 type StartupContext = {
     network?: StartedNetwork;
-    images?: Awaited<ReturnType<typeof buildStackImages>>;
     localStack?: StartedTestContainer;
     restorer?: StartedTestContainer;
 };
@@ -51,9 +49,9 @@ function waitForRestorer(container: StartedTestContainer, signal: AbortSignal): 
 
 export async function startLocalStack(
     projectRoot: string,
-    options: { mountLogs?: boolean; mode?: "dev" | "prod"; diagnostics?: StackDiagnostics; signal?: AbortSignal } = {},
+    options: { publishPorts?: boolean; mountLogs?: boolean; mode?: "dev" | "prod"; diagnostics?: StackDiagnostics; signal?: AbortSignal } = {},
 ): Promise<LocalStack> {
-    const { mountLogs = false, mode = "dev" } = options;
+    const { publishPorts = false, mountLogs = false, mode = "dev" } = options;
     const diagnostics = options.diagnostics ?? createStackDiagnostics(E2E_LOG_ROOT);
     const resources = createStackResourceTracker();
     const startup = new AbortController();
@@ -68,6 +66,7 @@ export async function startLocalStack(
     // to the Ryuk reaper ("Failed to connect to Reaper"). Pin the host unless a
     // caller/CI has set it explicitly.
     process.env.TESTCONTAINERS_HOST_OVERRIDE ??= "localhost";
+    trustLocalCa();
 
     const { baseUrl, mockApiUrl } = stackUrls();
     const panDomainKeys = generatePanDomainKeys();
@@ -88,9 +87,12 @@ export async function startLocalStack(
             step("create:network", async (ctx) => {
                 ctx.network = await resources.startNetwork(() => new Network().start());
             }),
-            parallel("Images and infrastructure", [
-                step("build:images", async (ctx) => {
-                    ctx.images = await buildStackImages(projectRoot, { diagnostics });
+            parallel("Routing and infrastructure", [
+                step("start:chekov", async (ctx) => {
+                    await startContainer("chekov", chekovContainer({
+                        ...containerContext(ctx),
+                        logsDir: diagnostics.createExtraLogDirectory("chekov"),
+                    }));
                 }),
                 sequence("LocalStack", [
                     step("start:localstack", async (ctx) => {
@@ -106,26 +108,15 @@ export async function startLocalStack(
                 sequence("Restorer", [
                     step("start:restorer", async (ctx) => {
                         ctx.restorer = await startContainer("restorer",
-                            restorerContainer(projectRoot, { ...containerContext(ctx), mountLogs, mode }));
+                            restorerContainer(projectRoot, { ...containerContext(ctx), mountLogs, mode, publishPorts }));
                     }),
                     step("check:restorer", (ctx) =>
-                        waitForRestorer(requireStartupValue(ctx.restorer, "Restorer container"), startup.signal)),
+                        waitForRoute(`${RESTORER_URL}${RESTORER_HEALTH_PATH}`, startup.signal, {
+                            timeoutMs: 10 * 60 * 1_000,
+                            container: requireStartupValue(ctx.restorer, "Restorer container"),
+                        })),
                 ]),
             ]),
-            step("start:nginx", async (ctx) => {
-                const images = requireStartupValue(ctx.images, "images");
-                await startContainer("nginx", nginxContainer(images.nginx, containerContext(ctx)));
-            }),
-            step("check:cookie", async () => {
-                const response = await fetch(`${baseUrl}/cookie`, {
-                    redirect: "manual",
-                    signal: AbortSignal.any([startup.signal, AbortSignal.timeout(10_000)]),
-                });
-                await response.body?.cancel();
-                if (response.status !== 302 || !response.headers.get("set-cookie")?.includes("gutoolsAuth-assym=")) {
-                    throw new Error("Proxy cookie endpoint did not set an authentication cookie and redirect");
-                }
-            }),
             step("publish:stack", async () => writeSharedStackInfo(projectRoot, {
                 panDomainPrivateKey: panDomainKeys.privateKeyPem,
                 runId: diagnostics.runId,
@@ -134,10 +125,7 @@ export async function startLocalStack(
         diagnostics.log(`stack ready at ${baseUrl}`);
 
         return {
-            baseUrl,
-            // Visiting this endpoint sets the prebaked auth cookie then redirects
-            // to the app, so no cookie needs to be injected into the browser.
-            cookieUrl: `${baseUrl}/cookie`,
+            baseUrl: RESTORER_URL,
             panDomainPrivateKey: panDomainKeys.privateKeyPem,
             mockApiUrl,
             stop,

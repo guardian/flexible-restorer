@@ -69,10 +69,9 @@ flowchart LR
 ```
 
 - Host port 9000 is Play itself.
-- `VITE_DEV_SERVER=http://localhost:5173` with `VITE_PROXIED` unset, so the
+- `VITE_DEV_SERVER=http://localhost:5173` with `VITE_PUBLIC_HOST` unset, so the
   browser loads modules and opens the HMR websocket directly against
-  `localhost:5173`. nginx is not involved, and the `websocket: /vite-dev/` entry
-  in `nginx/nginx-mapping.yml` is unused.
+  `localhost:5173`.
 - Port 5173 must be reachable from the host browser (forward it if running in
   the devcontainer).
 
@@ -93,26 +92,33 @@ To run the stack without tests, start Docker with BuildKit support and run:
 mise run dev:local
 ```
 
-This starts LocalStack and Restorer using the same bootstrap code as the e2e suite and
-keeps the stack running until you press Ctrl+C.
+This starts Chekov, LocalStack, a WireMock flexible-content API mock and Restorer
+using the same bootstrap code as the e2e suite, and keeps the stack running until
+you press Ctrl+C. It needs [mkcert](https://github.com/FiloSottile/mkcert) with
+its CA installed; the devcontainer sets this up. It prints a `document.cookie`
+snippet to sign in.
 
-HMR works through the same origin, routed via nginx:
+Play and Vite get their own hostnames, so HMR needs no path routing:
 
 ```mermaid
 flowchart LR
-    B[Browser] -->|"https://restorer.local.dev-gutools.co.uk"| DN["host dev-nginx<br/>(nginx-mapping.yml → :9000)"]
-    DN -->|"localhost:9000"| CN["nginx container :80"]
-    CN -->|"/"| P["restorer:9000 (Play)"]
-    CN -->|"/vite-dev/ (HTTP + WS)"| V["restorer:5173 (Vite)"]
+    B["Host browser"] -->|"https://restorer.local.dev-gutools.co.uk"| DN["host dev-nginx"]
+    B -->|"https://restorer-vite.local.dev-gutools.co.uk (HTTP + WS)"| DN
+    DN -->|"localhost:9000"| P["restorer:9000 (Play)"]
+    DN -->|"localhost:5173"| V["restorer:5173 (Vite)"]
+    T["Playwright in devcontainer"] -->|"same hostnames"| C["Chekov :443"]
+    C --> P
+    C --> V
 ```
 
-- Host port 9000 is the nginx container's port 80, not Play.
-- The [dev entrypoint](e2e-tests/container-images/entrypoint-dev.sh) sets `VITE_DEV_SERVER=/vite-dev` (same-origin module path)
-  and `VITE_PROXIED=true` (HMR connects over `wss://…:443/vite-dev/`).
-- The nginx container routes `/vite-dev/` to `restorer:5173` with websocket
-  upgrade headers ([nginx config](e2e-tests/container-images/nginx-dev.conf.template)).
-- The `websocket: /vite-dev/` entry in `nginx/nginx-mapping.yml` makes the host
-  dev-nginx pass the websocket upgrade through to :9000; without it HMR fails
-  before reaching the container.
+- The restorer container publishes ports 9000 and 5173, which the devcontainer
+  forwards to the host. The host's dev-nginx routes both hostnames there
+  ([mapping](nginx/nginx-mapping.yml)).
+- Inside the devcontainer, [Chekov](https://github.com/guardian/chekov) serves the
+  same hostnames on ports 80/443; see the
+  [container README](e2e-tests/container-images/README.md).
+- The stack starts the [dev entrypoint](e2e-tests/container-images/entrypoint-dev.sh)
+  with `VITE_DEV_SERVER=https://restorer-vite.local.dev-gutools.co.uk` and
+  `VITE_PUBLIC_HOST`, so HMR connects over `wss://restorer-vite…:443`.
 
 

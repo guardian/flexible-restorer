@@ -64,24 +64,18 @@ jobs:
             - name: Verify Chromium can launch
               run: npm --prefix e2e-tests run test:verify-browser
 
-            # Pre-build the nginx image. Buildx restores and saves layers between runs
-            # using the GitHub Actions cache.
-            # The E2E_NGINX_IMAGE variable below reuses the loaded image directly.
-            - name: Set up Docker Buildx
-              uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-            - name: Pre-build e2e Docker images
-              uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
-              env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                  E2E_BUILD_CACHE: gha
-              with:
-                    script: await exec.exec('npm', ['--prefix', 'e2e-tests', 'run', 'prebuild']);
+            # Chekov mints TLS certificates from the mkcert CA. Chromium only trusts
+            # it if the user's NSS database exists before `mkcert -install`.
+            - name: Install mkcert and trust its CA
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y mkcert libnss3-tools
+                  mkdir -p "$HOME/.pki/nssdb"
+                  certutil -d "sql:$HOME/.pki/nssdb" -N --empty-password
+                  mkcert -install
 
             - name: Run e2e tests
               run: npm --prefix e2e-tests run test:ci
-              env:
-                  E2E_NGINX_IMAGE: flexible-restorer-nginx-e2e:prebuild
 
             # Publish both HTML reports, including captured attachments, after
             # successful or failed runs, but not cancelled runs.

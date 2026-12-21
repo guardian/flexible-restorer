@@ -2,7 +2,11 @@ import fs from "fs";
 import path from "path";
 import { once } from "node:events";
 
+import { BASE_DOMAIN } from "./constants";
+import { createPanDomainCookie } from "./pan-domain-cookie";
 import { startLocalStack, stopLocalStack } from "./stack";
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 async function main() {
     const projectRoot = path.resolve(__dirname, "../..");
@@ -20,16 +24,17 @@ async function main() {
 
     try {
         stack = await startLocalStack(projectRoot, {
+            publishPorts: true,
             // Surface the restorer's logs/application.log on the host.
             mountLogs: true,
             mode,
             signal: shutdown.signal,
         });
 
+        const cookie = createPanDomainCookie(stack.panDomainPrivateKey, "default", ONE_DAY_MS);
         console.log(`\nLocal stack (${mode} mode) started at ${stack.baseUrl}`);
-        console.log(
-            `Open ${stack.cookieUrl} in your host browser to set the auth cookie and load the app.`,
-        );
+        console.log("To sign in, run this in the browser console on that page, then reload:");
+        console.log(`document.cookie = "gutoolsAuth-assym=${cookie}; domain=.${BASE_DOMAIN}; path=/; secure"`);
         console.log("Press Ctrl+C to stop.");
         process.stdin.resume();
         await termination;

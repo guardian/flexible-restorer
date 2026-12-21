@@ -1,12 +1,17 @@
 import path from "node:path";
-import { ApplicationContainer, LocalAwsContainer, MockApiContainer } from "@guardian/end-to-end-testing";
-import { HOST_PORTS } from "../constants";
-import { GenericContainer, Wait, type StartedNetwork } from "testcontainers";
+import { ApplicationContainer, ChekovContainer, LocalAwsContainer, MockApiContainer } from "@guardian/end-to-end-testing";
+import { BASE_DOMAIN,HOST_PORTS } from "../constants";
+import { Wait, type StartedNetwork } from "testcontainers";
+import { mkcertCaRoot, mkcertRootCertFile } from "../local-ca";
 
 const LOCALSTACK_PORT = 4566;
-const S3_ENDPOINT_HOST = "s3.localstack";
+const LOCALSTACK_HOSTNAME = "localstack";
 export const MOCK_API_PORT = 8080;
+const MOCK_API_HOSTNAME = "mock-flexible-api";
 export const RESTORER_PORT = 9000;
+const VITE_PORT = 5173;
+const RESTORER_HOSTNAME = "restorer";
+const VITE_HOSTNAME = "restorer-vite";
 export const RESTORER_HEALTH_PATH = "/management/healthcheck";
 const MOCK_API_HOSTNAMES = [
     "flexible-api.CODE.flexible.gudiscovery",
@@ -14,25 +19,31 @@ const MOCK_API_HOSTNAMES = [
     "flexible-api.DEV.flexible.gudiscovery",
 ];
 
+const routeUrl = (hostname: string) => `https://${hostname}.${BASE_DOMAIN}`;
+export const RESTORER_URL = routeUrl(RESTORER_HOSTNAME);
+export const MOCK_API_URL = routeUrl(MOCK_API_HOSTNAME);
+
 type ContainerContext = {
     network: StartedNetwork;
 };
+
+export function chekovContainer({ network, logsDir }: ContainerContext & { logsDir: string }) {
+    return new ChekovContainer({
+        name: "chekov",
+        network,
+        baseDomain: BASE_DOMAIN,
+        mkcertRootCertDir: mkcertCaRoot(),
+        logsDir,
+    });
+}
 
 export function localStackContainer(projectRoot: string, { network }: ContainerContext) {
     return new LocalAwsContainer({
         name: "localstack",
         network,
-        hostname: "localstack",
+        hostname: LOCALSTACK_HOSTNAME,
         containerPort: LOCALSTACK_PORT,
     })
-        // LocalStack extracts the bucket from virtual-hosted requests containing `.s3.`.
-        .withNetworkAliases(
-            S3_ENDPOINT_HOST,
-            `permissions-cache.${S3_ENDPOINT_HOST}`,
-            `pan-domain-auth-settings.${S3_ENDPOINT_HOST}`,
-            `flexible-snapshotter-code.${S3_ENDPOINT_HOST}`,
-            `flexible-secondary-snapshotter-code.${S3_ENDPOINT_HOST}`,
-        )
         .withEnvironment({ SERVICES: "s3" })
         .withBindMounts([
             { source: path.join(projectRoot, "e2e-tests/fixtures"), target: "/fixtures", mode: "ro" },
@@ -47,23 +58,34 @@ export function mockApiContainer(projectRoot: string, { network }: ContainerCont
         fixtureDir: path.join(projectRoot, "e2e-tests/fixtures/mock-flexible-api"),
         hostnames: MOCK_API_HOSTNAMES,
     })
-        // Match the app's CODE/DEV hostnames so it reaches the mock without URL overrides.
+        // The restorer calls the mock directly under its CODE/DEV hostnames.
         .withNetworkAliases(...MOCK_API_HOSTNAMES)
         // MockApiContainer listens on 80, but the app hard-codes 8080 for the CODE stacks.
         .withCommand(["--root-dir", "/wiremock-root", "--port", String(MOCK_API_PORT), "--verbose"])
         .withExposedPorts({ container: MOCK_API_PORT, host: HOST_PORTS.mockApi })
-        .withLabels({ "devcontainer.application.port": String(MOCK_API_PORT) })
+        // Name the 8080 route; Chekov otherwise prefixes routes with host ports when several are exposed.
+        .withLabels({
+            "devcontainer.metadata": JSON.stringify([{
+                forwardPorts: [MOCK_API_PORT],
+                portsAttributes: { [MOCK_API_PORT]: { label: MOCK_API_HOSTNAME } },
+            }]),
+        })
         .withWaitStrategy(Wait.forHttp("/__admin/health", MOCK_API_PORT).forStatusCode(200));
 }
 
 export function restorerContainer(
     projectRoot: string,
-    { network, mountLogs, mode }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod" },
+    { network, mountLogs, mode, publishPorts }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod"; publishPorts: boolean },
 ) {
+    // Published for the host's dev-nginx, which proxies the same hostnames in dev:local.
+    const port = (container: number) => publishPorts ? { container, host: container } : container;
     return new ApplicationContainer({
         name: "restorer",
         network,
-        exposedPorts: [{ port: RESTORER_PORT }, { port: 5173 }],
+        exposedPorts: [
+            { port: port(RESTORER_PORT), hostNames: [RESTORER_HOSTNAME] },
+            { port: port(VITE_PORT), hostNames: [VITE_HOSTNAME] },
+        ],
         healthCheckPort: RESTORER_PORT,
         healthCheckPath: RESTORER_HEALTH_PATH,
         projectHostPath: projectRoot,
@@ -76,10 +98,11 @@ export function restorerContainer(
             "public/dist",
             ...(!mountLogs ? ["logs"] : []),
         ],
+        caRootCertFile: mkcertRootCertFile(),
+        baseDomain: BASE_DOMAIN,
         npmCacheDir: process.env.E2E_NPM_CACACHE_DIR,
     })
         .withWaitStrategy(Wait.forAll([]))
-        .withNetworkAliases("restorer")
         .withCommand([
             "bash",
             mode === "prod"
@@ -87,21 +110,14 @@ export function restorerContainer(
                 : "/app/e2e-tests/container-images/entrypoint-dev.sh",
         ])
         .withEnvironment({
-            AWS_ENDPOINT_URL_S3: `http://${S3_ENDPOINT_HOST}:${LOCALSTACK_PORT}`,
+            AWS_ENDPOINT_URL_S3: routeUrl(`s3.${LOCALSTACK_HOSTNAME}`),
             AWS_ACCESS_KEY_ID: "test",
             AWS_SECRET_ACCESS_KEY: "test",
             LOCAL: "true",
             LOCAL_FLEXIBLE_API_PREFIX: `http://flexible-api.DEV.flexible.gudiscovery:${MOCK_API_PORT}`,
+            ...(mode === "dev" ? {
+                VITE_DEV_SERVER: routeUrl(VITE_HOSTNAME),
+                VITE_PUBLIC_HOST: `${VITE_HOSTNAME}.${BASE_DOMAIN}`,
+            } : {}),
         });
-}
-
-export function nginxContainer(
-    image: GenericContainer,
-    { network }: ContainerContext,
-) {
-    return image
-        .withNetwork(network)
-        .withExposedPorts({ container: 80, host: HOST_PORTS.nginx })
-        .withStartupTimeout(2 * 60 * 1000)
-        .withWaitStrategy(Wait.forHttp("/management/healthcheck", 80).forStatusCode(200));
 }

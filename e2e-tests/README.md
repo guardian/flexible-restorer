@@ -11,7 +11,9 @@ mise trust mise.toml
 
 The devcontainer installs the package, Chromium and the browser's system
 dependencies automatically. Full suite runs and local development need a running
-Docker daemon; no AWS credentials are required.
+Docker daemon, free ports 80 and 443 for [Chekov](https://github.com/guardian/chekov),
+and [mkcert](https://github.com/FiloSottile/mkcert) with its CA installed
+(`mkcert -install`); the devcontainer sets this up. No AWS credentials are required.
 
 | Root command | What it does |
 | --- | --- |
@@ -61,12 +63,12 @@ e2e-tests/
 		global-setup.ts         Playwright stack setup and cleanup
 		shared-stack.ts         Reuse a running stack
 		dev.ts                  Long-running local stack
+		local-ca.ts             mkcert CA lookup and Node trust
 		stack/
 			index.ts              Startup and teardown order
-			containers.ts         Container definitions
-			docker.ts             Image builds and command logging
+			containers.ts         Container definitions and Chekov hostnames
 			seed-s3.ts            LocalStack data seeding
-	container-images/         Dockerfiles and app entrypoints
+	container-images/         App entrypoints
 	target/                   Generated tests, results, reports, and logs
 ```
 
@@ -82,8 +84,8 @@ jobs link to the artifact even if startup failed before reports could be generat
 Local and CI diagnostics are kept under `target/logs/<run-id>/` after the stack
 stops. Run IDs are UTC timestamps, for example `2026-11-17T14-32-08.123Z`.
 Start with `stack.log` for startup and cleanup progress, timings, and errors.
-Image build and pull output goes under `builds/`; container output goes under
-`containers/`. Use synthetic test data and never log real credentials. Log
+Container output goes under `containers/`, and Chekov's nginx and routing logs
+under `extra/chekov/`. Use synthetic test data and never log real credentials. Log
 redaction is best-effort, not a guarantee.
 
 The suite uses two Playwright workers locally and in CI because they share one

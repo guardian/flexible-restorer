@@ -1,6 +1,10 @@
 import path from "node:path";
 import { defineConfig, type ReporterDescription } from "@playwright/test";
 import { defineBddConfig, cucumberReporter } from "playwright-bdd";
+import { trustLocalCa } from "./setup/local-ca";
+
+// Chekov serves every route over TLS signed by the mkcert CA.
+trustLocalCa();
 
 const targetDir = path.join(__dirname, "target");
 

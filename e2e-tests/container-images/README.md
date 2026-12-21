@@ -1,7 +1,7 @@
 # Local dev / e2e container stack
 
-These images make up the containerised Restorer stack used by the e2e suite and
-by `mise run dev:local`. They are orchestrated by
+These entrypoints run the containerised Restorer used by the e2e suite and
+by `mise run dev:local`. The stack is orchestrated by
 [the stack entry point](../setup/stack/index.ts) via Testcontainers.
 
 The main app uses `ApplicationContainer` from `@guardian/end-to-end-testing`.
@@ -20,49 +20,59 @@ Cold starts need network access to download the toolchain and dependencies.
 
 ## How traffic flows
 
+[Chekov](https://github.com/guardian/chekov) (`ChekovContainer`) is the routing
+hub. It watches Docker, terminates TLS on ports 80/443 with certificates minted
+from the local mkcert CA, and routes `*.local.dev-gutools.co.uk` hostnames to
+containers by their labels. That wildcard resolves to `127.0.0.1` in public DNS.
+
 ```mermaid
 flowchart TB
-    subgraph host["Host machine"]
-        browser["Browser"]
-        devnginx["dev-nginx\nTLS termination (mkcert)\nrestorer.local.dev-gutools.co.uk"]
-
-        subgraph devcontainer["Devcontainer (Docker-in-Docker)"]
-            subgraph stack["Testcontainers network"]
-                nginx["nginx container (this dir)\nlisten :80\n/cookie sets prebaked pan-domain cookie\nproxies everything else"]
-                restorer["restorer container\nPlay app via sbt run :9000"]
-                localstack["localstack container\nS3 fixtures: pan-domain keys,\npermissions, snapshots"]
-            end
+    subgraph devcontainer["Devcontainer / CI runner (Docker host)"]
+        playwright["Playwright runner\n(browser + Node requests)"]
+        chekov["chekov container\n:80 / :443"]
+        subgraph stack["Testcontainers network"]
+            restorer["restorer container\nPlay :9000, Vite :5173"]
+            localstack["localstack container\nS3 :4566"]
+            mock["mock-flexible-api (WireMock)\n:8080"]
         end
     end
 
-    browser -->|"https://restorer.local.dev-gutools.co.uk"| devnginx
-    devnginx -->|"plain HTTP to forwarded port\nlocalhost:9000"| nginx
-    nginx -->|"/ and /api proxied\nhttp://restorer:9000"| restorer
-    restorer -->|"AWS SDK (S3)\nhttp://s3.localstack:4566"| localstack
+    playwright -->|"https://restorer.local.dev-gutools.co.uk"| chekov
+    playwright -->|"https://mock-flexible-api.local.dev-gutools.co.uk/__admin"| chekov
+    chekov -->|":9000"| restorer
+    chekov -->|"restorer-vite → :5173"| restorer
+    chekov -->|"localstack, *.s3.localstack → :4566"| localstack
+    chekov -->|":8080"| mock
+    restorer -->|"https://*.s3.localstack.local.dev-gutools.co.uk\n(dnsmasq → host-gateway)"| chekov
+    restorer -->|"http://*.gudiscovery:8080\n(network aliases)"| mock
 ```
 
 ## Key points
 
-- **TLS is terminated once, by the host's `dev-nginx`.** It serves the trusted
-  `restorer.local.dev-gutools.co.uk` domain and proxies **plain HTTP** to the
-  container, so the local nginx listens on `:80` (not `:443`).
-- Both `dev:local` and the e2e suite publish the nginx container's port `80` to
-  fixed host port `9000`. `dev-nginx` proxies to that port.
-- **`/cookie`** is served same-origin with the app. It returns a prebaked
-  pan-domain auth cookie (generated from the static local test key at image build
-  time — see [`generate-pan-domain-cookie.ts`](./generate-pan-domain-cookie.ts))
-  and redirects to `/`, giving an authenticated session without the real OAuth
-  flow.
-- The **restorer** container talks to **localstack** over the Testcontainers network
-  for its S3 dependencies (pan-domain settings/keys, permissions, snapshots).
+- **Chekov routes**:
+  - `restorer` → Play (`:9000`)
+  - `restorer-vite` → Vite (`:5173`) for modules and HMR over `wss`
+  - `localstack` and `*.s3.localstack` → LocalStack
+  - `mock-flexible-api` → WireMock
+- **The restorer reaches LocalStack through Chekov.** `ApplicationContainer`'s
+  `baseDomain` resolves the dev domain to the Docker host, and `caRootCertFile`
+  makes the JVM trust the mkcert CA.
+- **The restorer calls the mock directly** on its hard-coded
+  `*.gudiscovery:8080` hostnames, which are Docker network aliases.
+- **TLS trust:** Chromium trusts the mkcert CA through the NSS database that
+  `mkcert -install` populates. Node processes trust it via
+  [`local-ca.ts`](../setup/local-ca.ts).
+- **Signing in:** tests set the pan-domain cookie on `.local.dev-gutools.co.uk`,
+  matching the cookie the app re-issues on every response. `dev:local` prints a
+  `document.cookie` snippet for the same purpose.
+- **Host browser (`dev:local`):** the restorer publishes `9000` and `5173` on
+  the devcontainer. The host's dev-nginx serves `restorer` and `restorer-vite`
+  from those forwarded ports (see [`nginx-mapping.yml`](../../nginx/nginx-mapping.yml)).
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| [`nginx.Dockerfile`](./nginx.Dockerfile) | nginx proxy + `/cookie`, with the cookie baked in at build time. |
-| [`nginx-dev.conf.template`](./nginx-dev.conf.template) | nginx server config; the cookie token is templated in via `envsubst`. |
-| [`generate-pan-domain-cookie.ts`](./generate-pan-domain-cookie.ts) | Build-time cookie generator reusing the project's cookie helper. |
 | [`entrypoint-dev.sh`](./entrypoint-dev.sh) | Installs the toolchain and dependencies, then runs Vite + `sbt run`. |
 | [`entrypoint-prod.sh`](./entrypoint-prod.sh) | Installs the toolchain and dependencies, then builds and runs Restorer in Play Prod mode. |
 | [Local stack launcher](../setup/dev.ts) | Starts the stack and keeps it running via `mise run dev:local`. |

@@ -1,6 +1,6 @@
 import type { APIRequestContext } from "@playwright/test";
 import { When, Then, expect } from "./fixtures";
-import { createPanDomainCookie, type Role } from "../setup/pan-domain-cookie";
+import { createPanDomainCookie, panDomainCookieScope, type Role } from "../setup/pan-domain-cookie";
 
 /**
  * Steps for e2e-tests/features/authentication.feature.
@@ -29,7 +29,7 @@ When(
             {
                 name: "gutoolsAuth-assym",
                 value: createPanDomainCookie(panDomainPrivateKey, "NoRestoreAccess"),
-                url: baseUrl,
+                ...panDomainCookieScope,
             },
         ]);
 

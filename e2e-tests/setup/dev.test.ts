@@ -4,6 +4,7 @@ import { startLocalStack, stopLocalStack } from "./stack";
 
 vi.mock("fs", () => ({ default: { mkdirSync: vi.fn() } }));
 vi.mock("./stack", () => ({ startLocalStack: vi.fn(), stopLocalStack: vi.fn() }));
+vi.mock("./pan-domain-cookie", () => ({ createPanDomainCookie: () => "cookie" }));
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -13,8 +14,8 @@ it("keeps handling SIGINT until dev stack cleanup finishes", async () => {
     vi.spyOn(process.stdin, "resume").mockReturnThis();
     vi.spyOn(process.stdin, "pause").mockReturnThis();
     vi.mocked(startLocalStack, { partial: true }).mockResolvedValue({
-        baseUrl: "http://localhost:9000",
-        cookieUrl: "http://localhost:9000/cookie",
+        baseUrl: "https://restorer.local.dev-gutools.co.uk",
+        panDomainPrivateKey: "key",
     });
 
     let finishCleanup!: () => void;

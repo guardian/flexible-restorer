@@ -21,6 +21,7 @@ modules:
   # Optional: Ports to forward
 forwardPorts:
   - 9000 # same port on host and container
+  - 5173 # Vite dev server (mise run dev:local)
   - 9323 # Playwright UI server (mise run test:ui)
 #   - "8000:9000"  # hostPort:containerPort
 
@@ -41,11 +42,8 @@ forwardPorts:
 # explicitly so npm/npx resolve to the mise-managed node. This is because we are not using 
 # the mise module's built-in node support, which would automatically add the shims to PATH.
 #
-# Pre-build the e2e/dev Docker images so their layer cache is already warm when
-# the user later runs `mise run dev:local`; the run then reuses
-# these layers instead of building from scratch. Also install Playwright's
-# Chromium browser and its system libraries so the e2e suite can launch a
-# (headless) browser inside the devcontainer.
+# Warm the LocalStack image, install Playwright's Chromium and its system
+# libraries, and install mkcert with a trusted local CA for Chekov's TLS routes.
 postCreateCommand:
   - cmd: 'PATH="$HOME/.local/share/mise/shims:$PATH" npm ci'
     workingDirectory: "."
@@ -55,8 +53,16 @@ postCreateCommand:
     workingDirectory: "."
   - cmd: "docker pull localstack/localstack:4"
     workingDirectory: "."
-  - cmd: "docker build -f e2e-tests/container-images/nginx.Dockerfile -t flexible-restorer-nginx-e2e:cache ."
-    workingDirectory: "."
+  - cmd: "sudo apt update && sudo apt install -y mkcert libnss3-tools"
+    workingDirectory: "${containerWorkspaceFolder}"
+    logLine: "Install-mkcert"
+  # mkcert only trusts the CA in Chromium (used by Playwright) if the NSS db exists.
+  - cmd: 'mkdir -p "$HOME/.pki/nssdb" && (certutil -d "sql:$HOME/.pki/nssdb" -L >/dev/null 2>&1 || certutil -d "sql:$HOME/.pki/nssdb" -N --empty-password)'
+    workingDirectory: "${containerWorkspaceFolder}"
+    logLine: "Create-NSS-db"
+  - cmd: "mise exec -- mkcert -install"
+    workingDirectory: "${containerWorkspaceFolder}"
+    logLine: "Install-local-CA"
 #   - cmd: "make setup"
 #     workingDirectory: "/workspaces/project"
 # postStartCommand:

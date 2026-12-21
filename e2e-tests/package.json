@@ -12,7 +12,6 @@
         "test:unit": "vitest run && tsc -p tsconfig.json",
         "test:install-browser": "playwright install chromium",
         "test:verify-browser": "tsx setup/verify-chromium.ts",
-        "prebuild": "tsx scripts/prebuild.ts",
         "dev:local": "tsx setup/dev.ts",
         "dev:local:prod": "APP_MODE=prod npm run dev:local --",
         "debug": "E2E_DEBUG=1 npm test --",

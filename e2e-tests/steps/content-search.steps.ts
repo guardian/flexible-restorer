@@ -1,5 +1,5 @@
 import { Before, Given, When, Then, expect } from "./fixtures";
-import { createPanDomainCookie } from "../setup/pan-domain-cookie";
+import { createPanDomainCookie, panDomainCookieScope } from "../setup/pan-domain-cookie";
 
 /**
  * Search scenarios and shared Background steps for the other features.
@@ -22,14 +22,14 @@ Given("the application stack is running", async () => {
 });
 
 Given("I am signed in through pan-domain auth", async ({ page, localStack }) => {
-    const { baseUrl, panDomainPrivateKey } = localStack;
+    const { panDomainPrivateKey } = localStack;
     const cookieData = createPanDomainCookie(panDomainPrivateKey);
 
     await page.context().addCookies([
         {
             name: "gutoolsAuth-assym",
             value: cookieData,
-            url: baseUrl,
+            ...panDomainCookieScope,
         },
     ]);
 });

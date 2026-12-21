@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { Given, When, Then, expect } from "./fixtures";
-import { createPanDomainCookie } from "../setup/pan-domain-cookie";
+import { createPanDomainCookie, panDomainCookieScope } from "../setup/pan-domain-cookie";
 import { checkControl } from "./support/react-aria";
 
 /**
@@ -257,14 +257,14 @@ Given("the user permissions are loaded", async () => {
 
 When("the user has restore_content permission", async ( {page , localStack}) => {
     // Sign in with the default test role for this scenario.
-    const { baseUrl, panDomainPrivateKey } = localStack;
+    const { panDomainPrivateKey } = localStack;
     const cookieData = createPanDomainCookie(panDomainPrivateKey);
     
     await page.context().addCookies([
         {
             name: "gutoolsAuth-assym",
             value: cookieData,
-            url: baseUrl,
+            ...panDomainCookieScope,
         },
     ]); 
 });
@@ -283,14 +283,14 @@ Then(
 );
 
 When("the user does not have restore_content permission", async ( {page, localStack}) => {
-    const { baseUrl, panDomainPrivateKey } = localStack;
+    const { panDomainPrivateKey } = localStack;
     const cookieData = createPanDomainCookie(panDomainPrivateKey, "NoRestoreAccess");
     
     await page.context().addCookies([
         {
             name: "gutoolsAuth-assym",
             value: cookieData,
-            url: baseUrl,
+            ...panDomainCookieScope,
         },
     ]); 
 
@@ -402,7 +402,7 @@ Given(
         // the UI offer every stack as a destination. Re-sign-in as a user that
         // can restore but only to the snapshot's own system, then reload so the
         // freshly fetched permissions drive the destination filtering.
-        const { baseUrl, panDomainPrivateKey } = localStack;
+        const { panDomainPrivateKey } = localStack;
         const cookieData = createPanDomainCookie(
             panDomainPrivateKey,
             "RestoreSingleStack",
@@ -411,7 +411,7 @@ Given(
             {
                 name: "gutoolsAuth-assym",
                 value: cookieData,
-                url: baseUrl,
+                ...panDomainCookieScope,
             },
         ]);
         await page.reload({ waitUntil: "domcontentloaded" });
