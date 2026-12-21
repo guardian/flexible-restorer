@@ -41,9 +41,9 @@ flowchart TB
     playwright -->|"https://mock-flexible-api.local.dev-gutools.co.uk/__admin"| chekov
     chekov -->|":9000"| restorer
     chekov -->|"restorer-vite → :5173"| restorer
-    chekov -->|"localstack, *.s3.localstack → :4566"| localstack
+    chekov -->|"localstack.restorer, *.s3.localstack.restorer → :4566"| localstack
     chekov -->|":8080"| mock
-    restorer -->|"https://*.s3.localstack.local.dev-gutools.co.uk\n(dnsmasq → host-gateway)"| chekov
+    restorer -->|"https://*.s3.localstack.restorer.local.dev-gutools.co.uk\n(dnsmasq → host-gateway)"| chekov
     restorer -->|"http://*.gudiscovery:8080\n(network aliases)"| mock
 ```
 
@@ -52,8 +52,9 @@ flowchart TB
 - **Chekov routes**:
   - `restorer` → Play (`:9000`)
   - `restorer-vite` → Vite (`:5173`) for modules and HMR over `wss`
-  - `localstack` and `*.s3.localstack` → LocalStack
+  - `localstack.restorer` and `*.s3.localstack.restorer` → LocalStack
   - `mock-flexible-api` → WireMock
+  - `oidc.restorer` → OIDC provider
 - **The restorer reaches LocalStack through Chekov.** `ApplicationContainer`'s
   `baseDomain` resolves the dev domain to the Docker host, and `caRootCertFile`
   makes the JVM trust the mkcert CA.
@@ -62,9 +63,10 @@ flowchart TB
 - **TLS trust:** Chromium trusts the mkcert CA through the NSS database that
   `mkcert -install` populates. Node processes trust it via
   [`local-ca.ts`](../setup/local-ca.ts).
-- **Signing in:** tests set the pan-domain cookie on `.local.dev-gutools.co.uk`,
-  matching the cookie the app re-issues on every response. `dev:local` prints a
-  `document.cookie` snippet for the same purpose.
+- **Signing in:** tests sign in through the app's OAuth flow against
+  `OidcProviderContainer`, using the users in
+  [`users.json`](../fixtures/oidc-provider/users.json). The container also runs a
+  mock directory API for panda's 2FA group check.
 - **Host browser (`dev:local`):** the restorer publishes `9000` and `5173` on
   the devcontainer. The host's dev-nginx serves `restorer` and `restorer-vite`
   from those forwarded ports (see [`nginx-mapping.yml`](../../nginx/nginx-mapping.yml)).

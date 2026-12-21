@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { Given, When, Then, expect } from "./fixtures";
-import { createPanDomainCookie, panDomainCookieScope } from "../setup/pan-domain-cookie";
+import { signIn } from "./support/sign-in";
 import { checkControl } from "./support/react-aria";
 
 /**
@@ -257,16 +257,7 @@ Given("the user permissions are loaded", async () => {
 
 When("the user has restore_content permission", async ( {page , localStack}) => {
     // Sign in with the default test role for this scenario.
-    const { panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(panDomainPrivateKey);
-    
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            ...panDomainCookieScope,
-        },
-    ]); 
+    await signIn(page, localStack.baseUrl);
 });
 
 Then(
@@ -283,18 +274,7 @@ Then(
 );
 
 When("the user does not have restore_content permission", async ( {page, localStack}) => {
-    const { panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(panDomainPrivateKey, "NoRestoreAccess");
-    
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            ...panDomainCookieScope,
-        },
-    ]); 
-
-    await page.reload({ waitUntil: "domcontentloaded" });
+    await signIn(page, localStack.baseUrl, "NoRestoreAccess");
 });
 
 Then(
@@ -400,21 +380,10 @@ Given(
     async ({ page, localStack }) => {
         // The default test user has `restore_content_to_any_stack`, which makes
         // the UI offer every stack as a destination. Re-sign-in as a user that
-        // can restore but only to the snapshot's own system, then reload so the
-        // freshly fetched permissions drive the destination filtering.
-        const { panDomainPrivateKey } = localStack;
-        const cookieData = createPanDomainCookie(
-            panDomainPrivateKey,
-            "RestoreSingleStack",
-        );
-        await page.context().addCookies([
-            {
-                name: "gutoolsAuth-assym",
-                value: cookieData,
-                ...panDomainCookieScope,
-            },
-        ]);
-        await page.reload({ waitUntil: "domcontentloaded" });
+        // can restore but only to the snapshot's own system; signing in returns
+        // to the current page so the freshly fetched permissions drive the
+        // destination filtering.
+        await signIn(page, localStack.baseUrl, "RestoreSingleStack");
     },
 );
 

@@ -1,5 +1,5 @@
 import { Given, When, Then, After, expect } from "./fixtures";
-import { createPanDomainCookie, panDomainCookieScope } from "../setup/pan-domain-cookie";
+import { signIn } from "./support/sign-in";
 import { setLastApiResponse } from "./support/last-api-response";
 import { resetMockState } from "./support/mock-state";
 import { checkControl } from "./support/react-aria";
@@ -251,24 +251,10 @@ Given(
     async ({ page, localStack }) => {
         // Reuse the existing `RestoreSingleStack` role
         // (restore.single.stack@guardian.co.uk), which the permissions fixture
-        // grants `restore_content` but NOT `restore_content_to_any_stack`. Swap
-        // the pan-domain cookie to that user and reload so the frontend picks up
-        // the single-stack permission.
-        const { panDomainPrivateKey } = localStack;
-        const cookieData = createPanDomainCookie(
-            panDomainPrivateKey,
-            "RestoreSingleStack",
-        );
-
-        await page.context().addCookies([
-            {
-                name: "gutoolsAuth-assym",
-                value: cookieData,
-                ...panDomainCookieScope,
-            },
-        ]);
-
-        await page.reload({ waitUntil: "domcontentloaded" });
+        // grants `restore_content` but NOT `restore_content_to_any_stack`. Sign
+        // in again as that user; it returns to the current page so the frontend
+        // picks up the single-stack permission.
+        await signIn(page, localStack.baseUrl, "RestoreSingleStack");
     },
 );
 
@@ -321,20 +307,9 @@ Given(
     async ({ page, localStack }) => {
         // The default user (composer.application@guardian.co.uk) is granted
         // `restore_content_to_any_stack` by the permissions fixture. Signing in
-        // as that default role and reloading ensures the frontend has the
-        // cross-stack permission for this scenario.
-        const { panDomainPrivateKey } = localStack;
-        const cookieData = createPanDomainCookie(panDomainPrivateKey);
-
-        await page.context().addCookies([
-            {
-                name: "gutoolsAuth-assym",
-                value: cookieData,
-                ...panDomainCookieScope,
-            },
-        ]);
-
-        await page.reload({ waitUntil: "domcontentloaded" });
+        // as that default role returns to the current page, so the frontend has
+        // the cross-stack permission for this scenario.
+        await signIn(page, localStack.baseUrl);
     },
 );
 
@@ -684,19 +659,7 @@ Given("I do not have restore_content permission", async ({ page, localStack }) =
     // (restorer.access.only@guardian.co.uk). The permissions fixture grants that
     // user `restorer_access` (so it passes auth and reaches the controller) but
     // not `restore_content`.
-    const { panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(
-        panDomainPrivateKey,
-        "RestorerAccessOnly",
-    );
-
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            ...panDomainCookieScope,
-        },
-    ]);
+    await signIn(page, localStack.baseUrl, "RestorerAccessOnly");
 });
 
 When("I submit a restore request to the restore API", async ({ page, localStack }) => {
@@ -740,22 +703,10 @@ Then(
 Given("I have restore_content permission", async ({ page, localStack }) => {
     // Reuse the existing `RestoreSingleStack` role
     // (restore.single.stack@guardian.co.uk), which the permissions fixture
-    // grants `restore_content` (but NOT `restore_content_to_any_stack`). Swap
-    // the pan-domain cookie to that user so the restore API request is made as
+    // grants `restore_content` (but NOT `restore_content_to_any_stack`). Sign
+    // in as that user so the restore API request is made as
     // someone who may restore to their own stack only.
-    const { panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(
-        panDomainPrivateKey,
-        "RestoreSingleStack",
-    );
-
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            ...panDomainCookieScope,
-        },
-    ]);
+    await signIn(page, localStack.baseUrl, "RestoreSingleStack");
 });
 
 When(
@@ -797,16 +748,7 @@ Given("I have the required restore permissions", async ({ page, localStack }) =>
     // the permissions fixture grants both `restore_content` and
     // `restore_content_to_any_stack`, so the request reaches the snapshot lookup
     // rather than being rejected on permissions.
-    const { panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(panDomainPrivateKey);
-
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            ...panDomainCookieScope,
-        },
-    ]);
+    await signIn(page, localStack.baseUrl);
 });
 
 When(

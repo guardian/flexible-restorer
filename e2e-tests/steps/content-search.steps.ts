@@ -1,11 +1,11 @@
 import { Before, Given, When, Then, expect } from "./fixtures";
-import { createPanDomainCookie, panDomainCookieScope } from "../setup/pan-domain-cookie";
+import { signIn } from "./support/sign-in";
 
 /**
  * Search scenarios and shared Background steps for the other features.
  * Import steps from ./fixtures to receive the shared localStack fixture.
  * It provides connection details, not an authenticated page: the sign-in step
- * below installs the pan-domain cookie, and navigation steps use localStack.baseUrl.
+ * below signs in through the local OIDC provider, and navigation steps use localStack.baseUrl.
  * playwright-bdd shares step definitions across files; define these steps once.
  */
 // Skip scenarios tagged @pending; playwright-bdd hooks apply across features.
@@ -22,16 +22,7 @@ Given("the application stack is running", async () => {
 });
 
 Given("I am signed in through pan-domain auth", async ({ page, localStack }) => {
-    const { panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(panDomainPrivateKey);
-
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            ...panDomainCookieScope,
-        },
-    ]);
+    await signIn(page, localStack.baseUrl);
 });
 
 // --- Shared scenario context --------------------------------------------------

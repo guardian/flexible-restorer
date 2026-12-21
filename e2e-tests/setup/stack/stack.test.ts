@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     waitForHttpReady: vi.fn(),
     withContainerExitWatch: vi.fn(),
     startChekov: vi.fn(),
+    startOidcProvider: vi.fn(),
     startLocalStack: vi.fn(),
     removeFailedContainer: vi.fn(),
     writeMetadata: vi.fn(),
@@ -42,6 +43,7 @@ vi.mock("./containers", () => {
         chekovContainer: container(mocks.startChekov),
         localStackContainer: container(mocks.startLocalStack),
         mockApiContainer: container(mocks.startMock),
+        oidcProviderContainer: container(mocks.startOidcProvider),
         restorerContainer: container(mocks.startRestorer),
     };
 });
@@ -75,6 +77,7 @@ const stopNetwork = vi.fn();
 const stopLocalStackContainer = vi.fn();
 const stopMock = vi.fn();
 const stopChekov = vi.fn();
+const stopOidcProvider = vi.fn();
 const stopRestorer = vi.fn();
 const start = (signal?: AbortSignal) => startLocalStack("test-root", { diagnostics, signal });
 
@@ -89,6 +92,7 @@ beforeEach(() => {
     mocks.withContainerExitWatch.mockImplementation((_container, { signal }: ContainerExitWatchOptions, run: (signal: AbortSignal) => Promise<void>) => run(signal));
     mocks.startMock.mockResolvedValue({ stop: stopMock });
     mocks.startChekov.mockResolvedValue({ stop: stopChekov });
+    mocks.startOidcProvider.mockResolvedValue({ stop: stopOidcProvider });
     vi.stubEnv("TESTCONTAINERS_HOST_OVERRIDE", "localhost");
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, {
         status: 302,
@@ -135,7 +139,7 @@ describe("Restorer stack", () => {
         const cleanup = stopLocalStack(stack).catch((error: unknown) => error);
 
         await setImmediate();
-        const containerStops = [stopChekov, stopLocalStackContainer, stopMock, stopRestorer];
+        const containerStops = [stopChekov, stopOidcProvider, stopLocalStackContainer, stopMock, stopRestorer];
         for (const stop of containerStops) expect(stop).toHaveBeenCalledOnce();
         expect(stopNetwork).not.toHaveBeenCalled();
         expect(mocks.clearMetadata).not.toHaveBeenCalled();

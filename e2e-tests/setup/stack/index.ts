@@ -9,14 +9,13 @@ import { trustLocalCa } from "../local-ca";
 import { generatePanDomainKeys } from "../pan-domain-keys";
 import { clearSharedStackInfo, writeSharedStackInfo } from "../shared-stack";
 import {
-    chekovContainer,localStackContainer, mockApiContainer, restorerContainer,
+    chekovContainer,localStackContainer, mockApiContainer, oidcProviderContainer, restorerContainer,
     RESTORER_HEALTH_PATH, RESTORER_PORT,
 } from "./containers";
 import { seedS3 } from "./seed-s3";
 
 export type LocalStack = {
     baseUrl: string;
-    panDomainPrivateKey: string;
     /**
      * Base URL of the WireMock flexible-content API mock, routed by Chekov.
      * Use its `/__admin` API to change what restore destination/restore
@@ -94,6 +93,9 @@ export async function startLocalStack(
                         logsDir: diagnostics.createExtraLogDirectory("chekov"),
                     }));
                 }),
+                step("start:oidc-provider", async (ctx) => {
+                    await startContainer("oidc-provider", oidcProviderContainer(projectRoot, { ...containerContext(ctx), publishPorts }));
+                }),
                 sequence("LocalStack", [
                     step("start:localstack", async (ctx) => {
                         ctx.localStack = await startContainer("localstack", localStackContainer(projectRoot, containerContext(ctx)));
@@ -118,7 +120,6 @@ export async function startLocalStack(
                 ]),
             ]),
             step("publish:stack", async () => writeSharedStackInfo(projectRoot, {
-                panDomainPrivateKey: panDomainKeys.privateKeyPem,
                 runId: diagnostics.runId,
             })),
         ])], {}, shutdown);
@@ -126,7 +127,6 @@ export async function startLocalStack(
 
         return {
             baseUrl: RESTORER_URL,
-            panDomainPrivateKey: panDomainKeys.privateKeyPem,
             mockApiUrl,
             stop,
         };

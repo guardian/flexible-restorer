@@ -34,7 +34,6 @@ export const test = base.extend<object, WorkerFixtures>({
             const { baseUrl, mockApiUrl } = stackUrls();
             await use({
                 baseUrl,
-                panDomainPrivateKey: sharedStack.panDomainPrivateKey,
                 mockApiUrl,
             });
         },

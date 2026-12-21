@@ -2,11 +2,7 @@ import fs from "fs";
 import path from "path";
 import { once } from "node:events";
 
-import { BASE_DOMAIN } from "./constants";
-import { createPanDomainCookie } from "./pan-domain-cookie";
 import { startLocalStack, stopLocalStack } from "./stack";
-
-const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 async function main() {
     const projectRoot = path.resolve(__dirname, "../..");
@@ -31,10 +27,8 @@ async function main() {
             signal: shutdown.signal,
         });
 
-        const cookie = createPanDomainCookie(stack.panDomainPrivateKey, "default", ONE_DAY_MS);
         console.log(`\nLocal stack (${mode} mode) started at ${stack.baseUrl}`);
-        console.log("To sign in, run this in the browser console on that page, then reload:");
-        console.log(`document.cookie = "gutoolsAuth-assym=${cookie}; domain=.${BASE_DOMAIN}; path=/; secure"`);
+        console.log("Sign in with any email in e2e-tests/fixtures/oidc-provider/users.json and any password.");
         console.log("Press Ctrl+C to stop.");
         process.stdin.resume();
         await termination;

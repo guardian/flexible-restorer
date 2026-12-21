@@ -1,0 +1,6 @@
+[
+    { "email": "composer.application@guardian.co.uk", "firstName": "Playwright", "lastName": "Tester", "multifactor": true },
+    { "email": "no.restore@guardian.co.uk", "firstName": "Playwright", "lastName": "Tester", "multifactor": true },
+    { "email": "restore.single.stack@guardian.co.uk", "firstName": "Playwright", "lastName": "Tester", "multifactor": true },
+    { "email": "restorer.access.only@guardian.co.uk", "firstName": "Playwright", "lastName": "Tester", "multifactor": true }
+]

@@ -92,11 +92,11 @@ To run the stack without tests, start Docker with BuildKit support and run:
 mise run dev:local
 ```
 
-This starts Chekov, LocalStack, a WireMock flexible-content API mock and Restorer
-using the same bootstrap code as the e2e suite, and keeps the stack running until
-you press Ctrl+C. It needs [mkcert](https://github.com/FiloSottile/mkcert) with
-its CA installed; the devcontainer sets this up. It prints a `document.cookie`
-snippet to sign in.
+This starts Chekov, LocalStack, a WireMock flexible-content API mock, an OIDC
+provider and Restorer using the same bootstrap code as the e2e suite, and keeps
+the stack running until you press Ctrl+C. It needs [mkcert](https://github.com/FiloSottile/mkcert)
+with its CA installed; the devcontainer sets this up. Sign in with any email in
+[users.json](e2e-tests/fixtures/oidc-provider/users.json) and any password.
 
 Play and Vite get their own hostnames, so HMR needs no path routing:
 

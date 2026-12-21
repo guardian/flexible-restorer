@@ -9,3 +9,7 @@ mappings:
     port: 5173
     path: /
     websocket: /
+  # Local OIDC provider for signing in under `mise run dev:local`.
+  - prefix: oidc.restorer
+    port: 9015
+    path: /

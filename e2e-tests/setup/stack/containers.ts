@@ -1,17 +1,25 @@
 import path from "node:path";
-import { ApplicationContainer, ChekovContainer, LocalAwsContainer, MockApiContainer } from "@guardian/end-to-end-testing";
+import { ApplicationContainer, ChekovContainer, LocalAwsContainer, MockApiContainer, OidcProviderContainer } from "@guardian/end-to-end-testing";
 import { BASE_DOMAIN,HOST_PORTS } from "../constants";
 import { Wait, type StartedNetwork } from "testcontainers";
 import { mkcertCaRoot, mkcertRootCertFile } from "../local-ca";
 
 const LOCALSTACK_PORT = 4566;
-const LOCALSTACK_HOSTNAME = "localstack";
+const LOCALSTACK_HOSTNAME = "localstack.restorer";
 export const MOCK_API_PORT = 8080;
 const MOCK_API_HOSTNAME = "mock-flexible-api";
 export const RESTORER_PORT = 9000;
 const VITE_PORT = 5173;
 const RESTORER_HOSTNAME = "restorer";
 const VITE_HOSTNAME = "restorer-vite";
+const OIDC_HOSTNAME = "oidc.restorer";
+const OIDC_PORT = 8080;
+// Published for the host's dev-nginx in dev:local; see nginx/nginx-mapping.yml.
+const OIDC_HOST_PORT = 9015;
+// Must match clientId, clientSecret and multifactorGroupId in fixtures/pan-domain-settings.
+const OIDC_CLIENT_ID = "test-clientId";
+const OIDC_CLIENT_SECRET = "test-clientSecret";
+const TWO_FACTOR_AUTH_GROUP_ID = "2fa_enforce@guardian.co.uk";
 export const RESTORER_HEALTH_PATH = "/management/healthcheck";
 const MOCK_API_HOSTNAMES = [
     "flexible-api.CODE.flexible.gudiscovery",
@@ -31,6 +39,7 @@ export function chekovContainer({ network, logsDir }: ContainerContext & { logsD
     return new ChekovContainer({
         name: "chekov",
         network,
+        hostnames: ["chekov.restorer"],
         baseDomain: BASE_DOMAIN,
         mkcertRootCertDir: mkcertCaRoot(),
         logsDir,
@@ -71,6 +80,26 @@ export function mockApiContainer(projectRoot: string, { network }: ContainerCont
             }]),
         })
         .withWaitStrategy(Wait.forHttp("/__admin/health", MOCK_API_PORT).forStatusCode(200));
+}
+
+export function oidcProviderContainer(
+    projectRoot: string,
+    { network, publishPorts }: ContainerContext & { publishPorts: boolean },
+) {
+    const container = new OidcProviderContainer({
+        name: "oidc-provider",
+        network,
+        hostname: OIDC_HOSTNAME,
+        domain: BASE_DOMAIN,
+        userListPath: path.join(projectRoot, "e2e-tests/fixtures/oidc-provider/users.json"),
+        allowedRedirectUris: [`${RESTORER_URL}/oauthCallback`],
+        clientId: OIDC_CLIENT_ID,
+        clientSecret: OIDC_CLIENT_SECRET,
+        twoFactorAuthGroupId: TWO_FACTOR_AUTH_GROUP_ID,
+        caRootCertFile: mkcertRootCertFile(),
+        caRootKeyFile: path.join(mkcertCaRoot(), "rootCA-key.pem"),
+    });
+    return publishPorts ? container.withExposedPorts({ container: OIDC_PORT, host: OIDC_HOST_PORT }) : container;
 }
 
 export function restorerContainer(

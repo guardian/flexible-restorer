@@ -14,7 +14,6 @@ import { stackUrls } from "./constants";
  */
 
 export type SharedStackInfo = {
-    panDomainPrivateKey: string;
     runId?: string;
 };
 
@@ -57,9 +56,8 @@ export function readSharedStackInfo(
 
     try {
         const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
-        if (typeof parsed?.panDomainPrivateKey === "string" && parsed.panDomainPrivateKey.length > 0) {
-            return parsed as SharedStackInfo;
-        }
+
+        return parsed as SharedStackInfo;
     } catch {
         // Missing or unreadable credentials do not tell us whether the stack is running.
     }

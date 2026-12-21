@@ -1,6 +1,5 @@
-import type { APIRequestContext } from "@playwright/test";
 import { When, Then, expect } from "./fixtures";
-import { createPanDomainCookie, panDomainCookieScope, type Role } from "../setup/pan-domain-cookie";
+import { signIn } from "./support/sign-in";
 
 /**
  * Steps for e2e-tests/features/authentication.feature.
@@ -13,29 +12,17 @@ let timeout = 5 * 1000;
 
 // --- A protected page is only available to signed-in users with restorer access
 
-// A *truly anonymous* request (no pan-domain cookie) is redirected to Google
-// OAuth, not to the access-denied page. The access-denied page is the
+// A *truly anonymous* request (no pan-domain cookie) is redirected to the OIDC
+// provider, not to the access-denied page. The access-denied page is the
 // `showUnauthedMessage` path in `app/auth/PanDomainAuthActions.scala`, which is
-// only reached when a request carries a valid Guardian pan-domain session whose
-// user fails `validateUser` — i.e. a signed-in user who lacks `restorer_access`.
+// reached when a signed-in user fails `validateUser` — i.e. lacks `restorer_access`.
 // This is modelled with the `NoRestoreAccess` user (`no.restore@guardian.co.uk`),
-// who is signed in but is denied the restorer.
+// who signs in but is denied the restorer.
 When(
     "I request the restorer homepage signed in without restorer access",
     async ({ page, localStack }) => {
-        const { baseUrl, panDomainPrivateKey } = localStack;
-
-        await page.context().addCookies([
-            {
-                name: "gutoolsAuth-assym",
-                value: createPanDomainCookie(panDomainPrivateKey, "NoRestoreAccess"),
-                ...panDomainCookieScope,
-            },
-        ]);
-
-        // Requesting the protected homepage triggers a 303 redirect to the
-        // access-denied page, which Playwright follows automatically.
-        await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+        // The OAuth callback redirects the user to the access-denied page.
+        await signIn(page, localStack.baseUrl, "NoRestoreAccess", localStack.baseUrl + "/");
     },
 );
 
@@ -174,24 +161,10 @@ Then(
 // All protected controllers (Application, Versions, Export, Restore) extend the
 // same `PanDomainAuthActions`, so every protected route shares one gate: a user
 // with `restorer_access` is served the route (200), while a user without it is
-// redirected to the access-denied page (303 -> /authError) — exactly as for the
-// main app homepage. Each route in the Scenario Outline is driven directly with
-// each user's cookie via an isolated `request` context (so no page cookie
-// interferes) without following redirects, to observe the gate's raw response.
+// sent to the access-denied page — exactly as for the main app homepage.
+// Panda issues no cookie to a user who fails `validateUser`, so the blocked case
+// requests the route anonymously and signs in from there.
 let protectedRoutePath: string;
-
-function requestRouteAs(
-    request: APIRequestContext,
-    baseUrl: string,
-    privateKey: string,
-    role: Role,
-) {
-    const cookie = createPanDomainCookie(privateKey, role);
-    return request.get(baseUrl + protectedRoutePath, {
-        headers: { Cookie: `gutoolsAuth-assym=${cookie}` },
-        maxRedirects: 0,
-    });
-}
 
 When(/^I open the protected route (.+)$/, async ({}, route: string) => {
     protectedRoutePath = route;
@@ -199,13 +172,11 @@ When(/^I open the protected route (.+)$/, async ({}, route: string) => {
 
 Then(
     "I should be allowed through with restorer access",
-    async ({ request, localStack }) => {
-        const response = await requestRouteAs(
-            request,
-            localStack.baseUrl,
-            localStack.panDomainPrivateKey,
-            "default",
-        );
+    async ({ page, localStack }) => {
+        await signIn(page, localStack.baseUrl);
+        const response = await page.request.get(localStack.baseUrl + protectedRoutePath, {
+            maxRedirects: 0,
+        });
         // A user with restorer_access is served the route directly.
         expect(response.status()).toBe(200);
     },
@@ -213,15 +184,9 @@ Then(
 
 Then(
     "I should be blocked without restorer access",
-    async ({ request, localStack }) => {
-        const response = await requestRouteAs(
-            request,
-            localStack.baseUrl,
-            localStack.panDomainPrivateKey,
-            "NoRestoreAccess",
-        );
+    async ({ page, localStack }) => {
+        await signIn(page, localStack.baseUrl, "NoRestoreAccess", localStack.baseUrl + protectedRoutePath);
         // A user without restorer_access is redirected to the access-denied page.
-        expect(response.status()).toBe(303);
-        expect(response.headers()["location"]).toContain("/authError");
+        expect(new URL(page.url()).pathname).toBe("/authError");
     },
 );

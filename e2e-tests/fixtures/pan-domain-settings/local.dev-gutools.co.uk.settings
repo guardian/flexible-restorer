@@ -9,12 +9,12 @@ googleAuthSecret=test-googleAuthSecret
 clientId=test-clientId
 clientSecret=test-clientSecret
 organizationDomain=guardian.co.uk
-discoveryDocumentUrl=https://accounts.google.com/.well-known/openid-configuration
+discoveryDocumentUrl=https://oidc.restorer.local.dev-gutools.co.uk/.well-known/openid-configuration
 
 google2faUser=composer.application@guardian.co.uk
 multifactorGroupId=2fa_enforce@guardian.co.uk
 googleServiceAccountId=test-googleServiceAccountId
-googleServiceAccountCert=test-googleServiceAccountCert
+googleServiceAccountCert=mock-directory-api-service-account.p12
 googleServiceAccountJson=test-googleServiceAccountJson
 
 
