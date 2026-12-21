@@ -8,8 +8,6 @@ import {
     LABEL_TESTCONTAINERS_SESSION_ID,
 } from "testcontainers";
 
-export const LOCALSTACK_IMAGE = "localstack/localstack:4";
-
 export function runCommand(
     executable: string,
     args: string[],

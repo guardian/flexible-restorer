@@ -1,8 +1,7 @@
 import path from "node:path";
-import { ApplicationContainer, MockApiContainer } from "@guardian/end-to-end-testing";
+import { ApplicationContainer, LocalAwsContainer, MockApiContainer } from "@guardian/end-to-end-testing";
 import { HOST_PORTS } from "../constants";
 import { GenericContainer, Wait, type StartedNetwork } from "testcontainers";
-import { LOCALSTACK_IMAGE } from "./docker";
 
 const LOCALSTACK_PORT = 4566;
 const S3_ENDPOINT_HOST = "s3.localstack";
@@ -20,8 +19,12 @@ type ContainerContext = {
 };
 
 export function localStackContainer(projectRoot: string, { network }: ContainerContext) {
-    return new GenericContainer(LOCALSTACK_IMAGE)
-        .withNetwork(network)
+    return new LocalAwsContainer({
+        name: "localstack",
+        network,
+        hostname: "localstack",
+        containerPort: LOCALSTACK_PORT,
+    })
         // LocalStack extracts the bucket from virtual-hosted requests containing `.s3.`.
         .withNetworkAliases(
             S3_ENDPOINT_HOST,
@@ -30,13 +33,11 @@ export function localStackContainer(projectRoot: string, { network }: ContainerC
             `flexible-snapshotter-code.${S3_ENDPOINT_HOST}`,
             `flexible-secondary-snapshotter-code.${S3_ENDPOINT_HOST}`,
         )
-        .withEnvironment({ SERVICES: "s3", AWS_DEFAULT_REGION: "eu-west-1" })
+        .withEnvironment({ SERVICES: "s3" })
         .withBindMounts([
             { source: path.join(projectRoot, "e2e-tests/fixtures"), target: "/fixtures", mode: "ro" },
         ])
         .withExposedPorts({ container: LOCALSTACK_PORT, host: HOST_PORTS.localStack })
-        .withWaitStrategy(Wait.forSuccessfulCommand("awslocal s3api list-buckets"))
-        .withStartupTimeout(5 * 60 * 1000);
 }
 
 export function mockApiContainer(projectRoot: string, { network }: ContainerContext) {
