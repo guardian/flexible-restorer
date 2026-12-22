@@ -78,9 +78,9 @@ export function mockApiContainer(projectRoot: string, { network }: ContainerCont
 
 export function oidcProviderContainer(
     projectRoot: string,
-    { network, mkcertRootDir, publishPorts }: ContainerContext & { publishPorts: boolean },
+    { network, mkcertRootDir }: ContainerContext,
 ) {
-    const container = new OidcProviderContainer({
+    return new OidcProviderContainer({
         name: "oidc-provider",
         network,
         hostname: OIDC_HOSTNAME,
@@ -92,16 +92,15 @@ export function oidcProviderContainer(
         twoFactorAuthGroupId: TWO_FACTOR_AUTH_GROUP_ID,
         caRootCertFile: caRootCertFile(mkcertRootDir),
         caRootKeyFile: path.join(mkcertRootDir, "rootCA-key.pem"),
-    });
-    return publishPorts ? container.withExposedPorts({ container: OIDC_PORT, host: OIDC_HOST_PORT }) : container;
+    }).withExposedPorts({ container: OIDC_PORT, host: OIDC_HOST_PORT });
 }
 
 export function restorerContainer(
     projectRoot: string,
-    { network, mkcertRootDir, mountLogs, mode, publishPorts }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod"; publishPorts: boolean },
+    { network, mkcertRootDir, mountLogs, mode }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod" },
 ) {
     // Published for the host's dev-nginx, which proxies the same hostnames in dev:local.
-    const port = (container: number) => publishPorts ? { container, host: container } : container;
+    const port = (container: number) => ({ container, host: container });
     return new ApplicationContainer({
         name: "restorer",
         network,

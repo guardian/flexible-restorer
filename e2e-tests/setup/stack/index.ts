@@ -48,9 +48,9 @@ function waitForRestorer(container: StartedTestContainer, signal: AbortSignal): 
 
 export async function startLocalStack(
     projectRoot: string,
-    options: { publishPorts?: boolean; mountLogs?: boolean; mode?: "dev" | "prod"; diagnostics?: StackDiagnostics; signal?: AbortSignal } = {},
+    options: { mountLogs?: boolean; mode?: "dev" | "prod"; diagnostics?: StackDiagnostics; signal?: AbortSignal } = {},
 ): Promise<LocalStack> {
-    const { publishPorts = false, mountLogs = false, mode = "dev" } = options;
+    const { mountLogs = false, mode = "dev" } = options;
     const diagnostics = options.diagnostics ?? createStackDiagnostics(E2E_LOG_ROOT);
     const resources = createStackResourceTracker();
     const startup = new AbortController();
@@ -96,7 +96,7 @@ export async function startLocalStack(
                     }));
                 }),
                 step("start:oidc-provider", async (ctx) => {
-                    await startContainer("oidc-provider", oidcProviderContainer(projectRoot, { ...containerContext(ctx), publishPorts }));
+                    await startContainer("oidc-provider", oidcProviderContainer(projectRoot, containerContext(ctx)));
                 }),
                 sequence("LocalStack", [
                     step("start:localstack", async (ctx) => {
@@ -112,7 +112,7 @@ export async function startLocalStack(
                 sequence("Restorer", [
                     step("start:restorer", async (ctx) => {
                         ctx.restorer = await startContainer("restorer",
-                            restorerContainer(projectRoot, { ...containerContext(ctx), mountLogs, mode, publishPorts }));
+                            restorerContainer(projectRoot, { ...containerContext(ctx), mountLogs, mode }));
                     }),
                     step("check:restorer", (ctx) =>
                         waitForRestorer(requireStartupValue(ctx.restorer, "Restorer container"), startup.signal)),
