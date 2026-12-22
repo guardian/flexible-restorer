@@ -507,10 +507,18 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
     await checkControl(page.getByLabel("You are not in content"));
     await checkControl(page.getByLabel("No one else is in the content"));
 
-    // Clear WireMock's request journal so the assertion below only sees the
-    // restore request produced by this submission (the modal's earlier
-    // changeDetails calls are discarded).
-    await page.request.delete(localStack.mockApiUrl + "/__admin/requests");
+    type ServeEvent = {
+        id: string;
+        request: { method: string; url: string; headers: Record<string, string>; body: string };
+        response?: { status: number };
+    };
+    const fetchServeEvents = async () => {
+        const res = await page.request.get(localStack.mockApiUrl + "/__admin/requests");
+        return ((await res.json()) as { requests: ServeEvent[] }).requests;
+    };
+
+    // Skip earlier requests by id: the journal is shared between workers, so it must not be cleared.
+    const earlierEventIds = new Set((await fetchServeEvents()).map(({ id }) => id));
 
     // On success useRestoreForm opens the destination Composer content URL in a
     // new tab. That host redirects to Google auth, so intercept the navigation
@@ -538,20 +546,13 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
     // mock returns 204, so this first attempt succeeds and the /restorer/contentRaw
     // fallback is never made. Poll WireMock's request journal until that
     // restore PUT for this content has been recorded.
-    type ServeEvent = {
-        request: { method: string; url: string; headers: Record<string, string>; body: string };
-        response?: { status: number };
-    };
     let restoreEvent: ServeEvent | undefined;
     await expect
         .poll(
             async () => {
-                const res = await page.request.get(
-                    localStack.mockApiUrl + "/__admin/requests",
-                );
-                const { requests } = (await res.json()) as { requests: ServeEvent[] };
-                restoreEvent = requests.find(
-                    ({ request }) =>
+                restoreEvent = (await fetchServeEvents()).find(
+                    ({ id, request }) =>
+                        !earlierEventIds.has(id) &&
                         request.method === "PUT" &&
                         request.url === `/restorer/content/${contentId}`,
                 );

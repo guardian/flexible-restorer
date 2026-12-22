@@ -1,7 +1,7 @@
 import { Given, When, Then, After, expect } from "./fixtures";
 import { signIn } from "./support/sign-in";
 import { setLastApiResponse } from "./support/last-api-response";
-import { resetMockState } from "./support/mock-state";
+import { resetMockState, SCENARIO_STUB_METADATA } from "./support/mock-state";
 import { checkControl } from "./support/react-aria";
 import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
 import type { SharedStackInfo } from "../setup/shared-stack";
@@ -107,7 +107,9 @@ async function setDestinationChangeDetails(
         })),
     ];
     for (const stub of stubs) {
-        const response = await request.post(`${mockApiUrl}/__admin/mappings`, { data: stub });
+        const response = await request.post(`${mockApiUrl}/__admin/mappings`, {
+            data: { ...stub, metadata: SCENARIO_STUB_METADATA },
+        });
         expect(response.ok()).toBe(true);
     }
 }
