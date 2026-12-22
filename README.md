@@ -98,27 +98,82 @@ the stack running until you press Ctrl+C. It needs [mkcert](https://github.com/F
 with its CA installed; the devcontainer sets this up. Sign in with any email in
 [users.json](e2e-tests/fixtures/oidc-provider/users.json) and any password.
 
-Play and Vite get their own hostnames, so HMR needs no path routing:
+Every hostname is routed by [Chekov](https://github.com/guardian/chekov). Play and
+Vite get their own hostnames, so HMR needs no path routing:
 
 ```mermaid
 flowchart LR
-    B["Host browser"] -->|"https://restorer.local.dev-gutools.co.uk"| DN["host dev-nginx"]
-    B -->|"https://restorer-vite.local.dev-gutools.co.uk (HTTP + WS)"| DN
-    DN -->|"localhost:9000"| P["restorer:9000 (Play)"]
-    DN -->|"localhost:5173"| V["restorer:5173 (Vite)"]
-    T["Playwright in devcontainer"] -->|"same hostnames"| C["Chekov :443"]
-    C --> P
-    C --> V
+    B["Host browser"] -->|"https://*.local.dev-gutools.co.uk"| HC["host Chekov :443"]
+    subgraph DC["Devcontainer"]
+        T["Playwright tests"]
+        UI["Playwright UI :9323"]
+        R["Playwright report :9324"]
+        C["e2e stack Chekov :80 / :443"]
+        subgraph S["e2e stack"]
+            P["restorer:9000 (Play)"]
+            V["restorer:5173 (Vite)"]
+            O["OIDC provider"]
+        end
+    end
+    HC -->|"restorer, restorer-vite,<br/>chekov.restorer, oidc.restorer → :80"| C
+    HC -->|"playwright-ui.restorer → :9323"| UI
+    HC -->|"playwright-report.restorer → :9324"| R
+    T -->|"https://*.local.dev-gutools.co.uk"| C
+    C -->|"restorer"| P
+    C -->|"restorer-vite (HTTP + WS)"| V
+    C -->|"oidc.restorer"| O
 ```
 
-- The restorer container publishes ports 9000 and 5173, which the devcontainer
-  forwards to the host. The host's dev-nginx routes both hostnames there
-  ([mapping](nginx/nginx-mapping.yml)).
-- Inside the devcontainer, [Chekov](https://github.com/guardian/chekov) serves the
-  same hostnames on ports 80/443; see the
-  [container README](e2e-tests/container-images/README.md).
+- The devcontainer publishes ports 80, 9323 and 9324
+  ([devenv config](.devcontainer/devenv.yaml)). Port 80 carries the
+  `restorer`, `restorer-vite`, `chekov.restorer` and `oidc.restorer` aliases,
+  and ports 9323/9324 are labelled `playwright-ui.restorer` and
+  `playwright-report.restorer`. Chekov on the host uses these to route the
+  hostnames into the devcontainer.
+- Inside the devcontainer, the e2e stack's Chekov serves the same hostnames on
+  ports 80/443; see the [container README](e2e-tests/container-images/README.md).
 - The stack starts the [dev entrypoint](e2e-tests/container-images/entrypoint-dev.sh)
   with `VITE_DEV_SERVER=https://restorer-vite.local.dev-gutools.co.uk` and
   `VITE_PUBLIC_HOST`, so HMR connects over `wss://restorer-vite…:443`.
+
+### Access the e2e stack from the host
+
+The devcontainer exposes the e2e stack's inner Chekov to the host. Rebuild the
+devcontainer after pulling these changes so the configuration takes effect.
+
+#### Set up Chekov on the host
+
+1. Stop dev-nginx on the **host** if it is running:
+
+   ```
+   sudo nginx -s stop
+   ```
+
+2. Install and run [Chekov](https://github.com/guardian/chekov) on the **host**:
+
+   ```
+   docker pull ghcr.io/guardian/chekov/nginx:latest
+
+   docker run -d --name chekov --restart unless-stopped \
+     -p 80:80 -p 443:443 \
+     -v /var/run/docker.sock:/var/run/docker.sock:ro \
+     -v "$HOME/Library/Application Support/mkcert:/etc/nginx/mkcert:ro" \
+     'ghcr.io/guardian/chekov/nginx:latest'
+   ```
+
+3. Check it is running at <https://chekov.local.dev-gutools.co.uk>.
+
+#### Open Restorer, Playwright UI and Playwright report
+
+| What | Run in devcontainer | Open on host |
+| --- | --- | --- |
+| Restorer | `mise run dev:local` | <https://restorer.local.dev-gutools.co.uk> |
+| Chekov inside the e2e stack | `mise run dev:local` | <https://chekov.restorer.local.dev-gutools.co.uk> |
+| Playwright UI | `mise run test:ui` | <https://playwright-ui.restorer.local.dev-gutools.co.uk> |
+| Playwright report | `mise run test:report` | <https://playwright-report.restorer.local.dev-gutools.co.uk> |
+
+To sign in to Restorer, use `composer.application@guardian.co.uk` (or any email
+in [users.json](e2e-tests/fixtures/oidc-provider/users.json)) with any password.
+For example, search by composer ID `54931ae2e4b019234074e3c8`.
 
 
