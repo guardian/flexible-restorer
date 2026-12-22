@@ -20,6 +20,11 @@ const mocks = vi.hoisted(() => ({
 const healthPath = vi.hoisted(() => "/management/healthcheck");
 const restorerUrl = vi.hoisted(() => "https://restorer.local.dev-gutools.co.uk");
 
+vi.mock("node:child_process", async (importOriginal) => ({
+    ...await importOriginal<typeof import("node:child_process")>(),
+    execFileSync: () => "/mkcert-root\n",
+}));
+
 vi.mock("testcontainers", () => ({
     Network: class { start = mocks.startNetwork; },
 }));

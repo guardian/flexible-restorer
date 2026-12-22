@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
     createCleanupTaskRunner, createStackDiagnostics, createStackResourceTracker,
     createStartupTaskRunner, createTrackedContainerStarter, parallel, sequence,
@@ -68,8 +69,11 @@ export async function startLocalStack(
     const { baseUrl, mockApiUrl } = stackUrls();
     const panDomainKeys = generatePanDomainKeys();
     diagnostics.addSecrets([panDomainKeys.privateKeyPem]);
+    // The CA directory differs between Linux and macOS.
+    const mkcertRootDir = execFileSync("mkcert", ["-CAROOT"], { encoding: "utf8" }).trim();
     const containerContext = (ctx: StartupContext) => ({
         network: requireStartupValue(ctx.network, "network"),
+        mkcertRootDir,
     });
 
     let cleanup: Promise<void> | undefined;

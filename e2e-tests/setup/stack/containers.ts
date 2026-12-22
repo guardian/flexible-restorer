@@ -1,4 +1,3 @@
-import os from "node:os";
 import path from "node:path";
 import { ApplicationContainer, ChekovContainer, LocalAwsContainer, MockApiContainer, OidcProviderContainer } from "@guardian/end-to-end-testing";
 import { BASE_DOMAIN, HOST_PORTS } from "../constants";
@@ -31,21 +30,20 @@ const routeUrl = (hostname: string) => `https://${hostname}.${BASE_DOMAIN}`;
 export const RESTORER_URL = routeUrl(RESTORER_HOSTNAME);
 export const MOCK_API_URL = routeUrl(MOCK_API_HOSTNAME);
 
-const MKCERT_ROOT_DIR = path.join(os.homedir(), ".local/share/mkcert");
-const CA_ROOT_CERT_FILE = path.join(MKCERT_ROOT_DIR, "rootCA.pem");
-const CA_ROOT_KEY_FILE = path.join(MKCERT_ROOT_DIR, "rootCA-key.pem");
+const caRootCertFile = (mkcertRootDir: string) => path.join(mkcertRootDir, "rootCA.pem");
 
 type ContainerContext = {
     network: StartedNetwork;
+    mkcertRootDir: string;
 };
 
-export function chekovContainer({ network, logsDir }: ContainerContext & { logsDir: string }) {
+export function chekovContainer({ network, mkcertRootDir, logsDir }: ContainerContext & { logsDir: string }) {
     return new ChekovContainer({
         name: "chekov",
         network,
         hostnames: ["chekov.restorer"],
         baseDomain: BASE_DOMAIN,
-        mkcertRootCertDir: MKCERT_ROOT_DIR,
+        mkcertRootCertDir: mkcertRootDir,
         logsDir,
     });
 }
@@ -80,7 +78,7 @@ export function mockApiContainer(projectRoot: string, { network }: ContainerCont
 
 export function oidcProviderContainer(
     projectRoot: string,
-    { network, publishPorts }: ContainerContext & { publishPorts: boolean },
+    { network, mkcertRootDir, publishPorts }: ContainerContext & { publishPorts: boolean },
 ) {
     const container = new OidcProviderContainer({
         name: "oidc-provider",
@@ -92,15 +90,15 @@ export function oidcProviderContainer(
         clientId: OIDC_CLIENT_ID,
         clientSecret: OIDC_CLIENT_SECRET,
         twoFactorAuthGroupId: TWO_FACTOR_AUTH_GROUP_ID,
-        caRootCertFile: CA_ROOT_CERT_FILE,
-        caRootKeyFile: CA_ROOT_KEY_FILE,
+        caRootCertFile: caRootCertFile(mkcertRootDir),
+        caRootKeyFile: path.join(mkcertRootDir, "rootCA-key.pem"),
     });
     return publishPorts ? container.withExposedPorts({ container: OIDC_PORT, host: OIDC_HOST_PORT }) : container;
 }
 
 export function restorerContainer(
     projectRoot: string,
-    { network, mountLogs, mode, publishPorts }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod"; publishPorts: boolean },
+    { network, mkcertRootDir, mountLogs, mode, publishPorts }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod"; publishPorts: boolean },
 ) {
     // Published for the host's dev-nginx, which proxies the same hostnames in dev:local.
     const port = (container: number) => publishPorts ? { container, host: container } : container;
@@ -123,7 +121,7 @@ export function restorerContainer(
             "public/dist",
             ...(!mountLogs ? ["logs"] : []),
         ],
-        caRootCertFile: CA_ROOT_CERT_FILE,
+        caRootCertFile: caRootCertFile(mkcertRootDir),
         baseDomain: BASE_DOMAIN,
         npmCacheDir: process.env.E2E_NPM_CACACHE_DIR,
     })
