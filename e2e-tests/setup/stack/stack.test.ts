@@ -19,7 +19,6 @@ const mocks = vi.hoisted(() => ({
 
 const healthPath = vi.hoisted(() => "/management/healthcheck");
 const restorerUrl = vi.hoisted(() => "https://restorer.local.dev-gutools.co.uk");
-const restorerHealthUrl = `${restorerUrl}${healthPath}`;
 
 vi.mock("testcontainers", () => ({
     Network: class { start = mocks.startNetwork; },
@@ -40,6 +39,7 @@ vi.mock("./containers", () => {
         MOCK_API_URL: "https://mock-flexible-api.local.dev-gutools.co.uk",
         RESTORER_URL: restorerUrl,
         RESTORER_HEALTH_PATH: healthPath,
+        RESTORER_PORT: 9000,
         chekovContainer: container(mocks.startChekov),
         localStackContainer: container(mocks.startLocalStack),
         mockApiContainer: container(mocks.startMock),

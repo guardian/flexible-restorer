@@ -111,10 +111,7 @@ export async function startLocalStack(
                             restorerContainer(projectRoot, { ...containerContext(ctx), mountLogs, mode, publishPorts }));
                     }),
                     step("check:restorer", (ctx) =>
-                        waitForRoute(`${RESTORER_URL}${RESTORER_HEALTH_PATH}`, startup.signal, {
-                            timeoutMs: 10 * 60 * 1_000,
-                            container: requireStartupValue(ctx.restorer, "Restorer container"),
-                        })),
+                        waitForRestorer(requireStartupValue(ctx.restorer, "Restorer container"), startup.signal)),
                 ]),
             ]),
             step("publish:stack", async () => writeSharedStackInfo(projectRoot, {
