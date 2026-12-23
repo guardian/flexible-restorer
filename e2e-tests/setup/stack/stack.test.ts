@@ -1,5 +1,5 @@
 import { setImmediate } from "node:timers/promises";
-import type { StackDiagnostics, StackResourceTracker } from "@guardian/end-to-end-testing";
+import type { ContainerExitWatchOptions, HttpReadinessOptions, StackDiagnostics, StackResourceTracker } from "@guardian/end-to-end-testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startLocalStack, stopLocalStack } from "./index";
 
@@ -7,7 +7,8 @@ const mocks = vi.hoisted(() => ({
     startNetwork: vi.fn(),
     startMock: vi.fn(),
     startRestorer: vi.fn(),
-    waitForRestorerExit: vi.fn(),
+    waitForHttpReady: vi.fn(),
+    withContainerExitWatch: vi.fn(),
     startNginx: vi.fn(),
     startLocalStack: vi.fn(),
     removeFailedContainer: vi.fn(),
@@ -19,13 +20,12 @@ const healthPath = vi.hoisted(() => "/management/healthcheck");
 
 vi.mock("testcontainers", () => ({
     Network: class { start = mocks.startNetwork; },
-    getContainerRuntimeClient: async () => ({
-        container: { dockerode: { getContainer: () => ({ wait: mocks.waitForRestorerExit }) } },
-    }),
 }));
 
 vi.mock("@guardian/end-to-end-testing", async (importOriginal) => ({
     ...await importOriginal<typeof import("@guardian/end-to-end-testing")>(),
+    waitForHttpReady: mocks.waitForHttpReady,
+    withContainerExitWatch: mocks.withContainerExitWatch,
     createTrackedContainerStarter: (resources: StackResourceTracker) =>
         (name: string, container: { start(): Promise<{ stop(): Promise<unknown> }> }) =>
             resources.startContainer(name, () => container.start(), mocks.removeFailedContainer),
@@ -83,16 +83,15 @@ beforeEach(() => {
     mocks.startRestorer.mockResolvedValue({
         stop: stopRestorer, getId: () => "restorer", getHost: () => "localhost", getMappedPort: () => 9001,
     });
-    mocks.waitForRestorerExit.mockImplementation(({ abortSignal }: { abortSignal: AbortSignal }) =>
-        new Promise((_resolve, reject) => {
-            abortSignal.addEventListener("abort", () => reject(abortSignal.reason), { once: true });
-        }));
+    mocks.waitForHttpReady.mockResolvedValue(undefined);
+    mocks.withContainerExitWatch.mockImplementation((_container, { signal }: ContainerExitWatchOptions, run: (signal: AbortSignal) => Promise<void>) => run(signal));
     mocks.startMock.mockResolvedValue({ stop: stopMock, getHost: () => "localhost", getMappedPort: () => 8080 });
     mocks.startNginx.mockResolvedValue({ stop: stopNginx, getHost: () => "localhost", getMappedPort: () => 9000 });
     vi.stubEnv("TESTCONTAINERS_HOST_OVERRIDE", "localhost");
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith(healthPath)
-        ? new Response(null, { status: 200 })
-        : new Response(null, { status: 302, headers: { "set-cookie": "gutoolsAuth-assym=test" } })));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, {
+        status: 302,
+        headers: { "set-cookie": "gutoolsAuth-assym=test" },
+    })));
 });
 
 afterEach(() => {
@@ -132,7 +131,6 @@ describe("Restorer stack", () => {
         stopMock.mockReturnValue(pendingStop.promise);
         stopRestorer.mockRejectedValue(new Error("stop failed"));
         const stack = await start();
-        expect(mocks.waitForRestorerExit).toHaveBeenCalledExactlyOnceWith({ abortSignal: expect.objectContaining({ aborted: true }) });
         const cleanup = stopLocalStack(stack).catch((error: unknown) => error);
 
         await setImmediate();
@@ -153,48 +151,26 @@ describe("Restorer stack", () => {
 
     it("cancels the Restorer readiness check and stops its container on interruption", async () => {
         const controller = new AbortController();
-        const healthCheck = deferred<AbortSignal | null | undefined>();
-        vi.mocked(fetch).mockImplementationOnce((_url, options) => {
-            const signal = options?.signal;
-            healthCheck.resolve(signal);
-            return new Promise<Response>((_resolve, reject) => {
-                signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+        const healthCheck = deferred<HttpReadinessOptions>();
+        mocks.waitForHttpReady.mockImplementationOnce((_url, options: HttpReadinessOptions) => {
+            healthCheck.resolve(options);
+            return new Promise<void>((_resolve, reject) => {
+                options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
             });
         });
 
         const result = start(controller.signal).catch((error: unknown) => error);
-        const requestSignal = await healthCheck.promise;
+        const options = await healthCheck.promise;
         const reason = new Error("interrupted during readiness");
         controller.abort(reason);
 
-        expect(requestSignal?.aborted).toBe(true);
+        expect(options.signal.aborted).toBe(true);
         expect(await result).toBe(reason);
-        expect(fetch).toHaveBeenCalledExactlyOnceWith(`http://localhost:9001${healthPath}`, expect.any(Object));
-        expect(stopRestorer).toHaveBeenCalledOnce();
-        expect(stopNetwork).toHaveBeenCalledOnce();
-        expect(mocks.startNginx).not.toHaveBeenCalled();
-        expect(mocks.writeMetadata).not.toHaveBeenCalled();
-    });
-
-    it.each([
-        { outcome: { StatusCode: 42 }, message: "Restorer container exited with status 42 during startup" },
-        { outcome: { StatusCode: 0, Error: { Message: "daemon wait failed" } }, message: "Docker wait failed for Restorer: daemon wait failed" },
-        { outcome: {}, message: "Docker wait did not report a Restorer exit status" },
-        { outcome: new Error("Docker connection closed"), message: "Docker connection closed" },
-    ])("reports $message and cleans up before readiness", async ({ outcome, message }) => {
-        const healthCheck = deferred<void>();
-        mocks.waitForRestorerExit.mockImplementationOnce(async () => {
-            await healthCheck.promise;
-            if (outcome instanceof Error) throw outcome;
-            return outcome;
-        });
-        vi.mocked(fetch).mockImplementationOnce(async () => {
-            healthCheck.resolve();
-            return new Response(null, { status: 503 });
-        });
-
-        await expect(start()).rejects.toThrow(message);
-        expect(fetch).toHaveBeenCalledOnce();
+        expect(mocks.withContainerExitWatch).toHaveBeenCalledOnce();
+        expect(mocks.waitForHttpReady).toHaveBeenCalledExactlyOnceWith(`http://localhost:9001${healthPath}`, options);
+        expect(options.timeoutMs).toBe(600_000);
+        expect(options.acceptStatus?.(200)).toBe(true);
+        expect(options.acceptStatus?.(204)).toBe(false);
         expect(stopRestorer).toHaveBeenCalledOnce();
         expect(stopNetwork).toHaveBeenCalledOnce();
         expect(mocks.startNginx).not.toHaveBeenCalled();
