@@ -4,12 +4,12 @@ import {
     waitForHttpReady, withContainerExitWatch, type StackDiagnostics,
 } from "@guardian/end-to-end-testing";
 import { Network, type StartedNetwork, type StartedTestContainer } from "testcontainers";
-import { E2E_LOG_ROOT } from "../constants";
+import { E2E_LOG_ROOT, stackUrls } from "../constants";
 import { generatePanDomainKeys } from "../pan-domain-keys";
 import { clearSharedStackInfo, writeSharedStackInfo } from "../shared-stack";
 import {
     localStackContainer, mockApiContainer, nginxContainer, restorerContainer,
-    MOCK_API_PORT, RESTORER_HEALTH_PATH, RESTORER_PORT,
+    RESTORER_HEALTH_PATH, RESTORER_PORT,
 } from "./containers";
 import { buildStackImages } from "./docker";
 import { seedS3 } from "./seed-s3";
@@ -32,8 +32,6 @@ type StartupContext = {
     images?: Awaited<ReturnType<typeof buildStackImages>>;
     localStack?: StartedTestContainer;
     restorer?: StartedTestContainer;
-    mockApiUrl?: string;
-    baseUrl?: string;
 };
 
 function requireStartupValue<Value>(value: Value | undefined, name: string): Value {
@@ -53,9 +51,9 @@ function waitForRestorer(container: StartedTestContainer, signal: AbortSignal): 
 
 export async function startLocalStack(
     projectRoot: string,
-    options: { hostPort?: number; mountLogs?: boolean; mode?: "dev" | "prod"; diagnostics?: StackDiagnostics; signal?: AbortSignal } = {},
+    options: { mountLogs?: boolean; mode?: "dev" | "prod"; diagnostics?: StackDiagnostics; signal?: AbortSignal } = {},
 ): Promise<LocalStack> {
-    const { hostPort, mountLogs = false, mode = "dev" } = options;
+    const { mountLogs = false, mode = "dev" } = options;
     const diagnostics = options.diagnostics ?? createStackDiagnostics(E2E_LOG_ROOT);
     const resources = createStackResourceTracker();
     const startup = new AbortController();
@@ -71,6 +69,7 @@ export async function startLocalStack(
     // caller/CI has set it explicitly.
     process.env.TESTCONTAINERS_HOST_OVERRIDE ??= "localhost";
 
+    const { baseUrl, mockApiUrl } = stackUrls();
     const panDomainKeys = generatePanDomainKeys();
     diagnostics.addSecrets([panDomainKeys.privateKeyPem]);
     const containerContext = (ctx: StartupContext) => ({
@@ -85,7 +84,7 @@ export async function startLocalStack(
 
     try {
         if (diagnostics.live) console.log();
-        const ctx = await run([sequence("Startup", [
+        await run([sequence("Startup", [
             step("create:network", async (ctx) => {
                 ctx.network = await resources.startNetwork(() => new Network().start());
             }),
@@ -103,8 +102,7 @@ export async function startLocalStack(
             parallel("Application and mock", [
                 step("start:mock-api", async (ctx) => {
                     const images = requireStartupValue(ctx.images, "images");
-                    const mock = await startContainer("mock-api", mockApiContainer(images.mockApi, containerContext(ctx)));
-                    ctx.mockApiUrl = `http://${mock.getHost()}:${mock.getMappedPort(MOCK_API_PORT)}`;
+                    await startContainer("mock-api", mockApiContainer(images.mockApi, containerContext(ctx)));
                 }),
                 sequence("Restorer", [
                     step("start:restorer", async (ctx) => {
@@ -117,11 +115,9 @@ export async function startLocalStack(
             ]),
             step("start:nginx", async (ctx) => {
                 const images = requireStartupValue(ctx.images, "images");
-                const proxy = await startContainer("nginx", nginxContainer(images.nginx, { ...containerContext(ctx), hostPort }));
-                ctx.baseUrl = `http://${proxy.getHost()}:${proxy.getMappedPort(80)}`;
+                await startContainer("nginx", nginxContainer(images.nginx, containerContext(ctx)));
             }),
-            step("check:cookie", async (ctx) => {
-                const baseUrl = requireStartupValue(ctx.baseUrl, "base URL");
+            step("check:cookie", async () => {
                 const response = await fetch(`${baseUrl}/cookie`, {
                     redirect: "manual",
                     signal: AbortSignal.any([startup.signal, AbortSignal.timeout(10_000)]),
@@ -131,14 +127,11 @@ export async function startLocalStack(
                     throw new Error("Proxy cookie endpoint did not set an authentication cookie and redirect");
                 }
             }),
-            step("publish:stack", async (ctx) => writeSharedStackInfo(projectRoot, {
-                baseUrl: requireStartupValue(ctx.baseUrl, "base URL"),
+            step("publish:stack", async () => writeSharedStackInfo(projectRoot, {
                 panDomainPrivateKey: panDomainKeys.privateKeyPem,
-                mockApiUrl: requireStartupValue(ctx.mockApiUrl, "mock API URL"),
                 runId: diagnostics.runId,
             })),
         ])], {}, shutdown);
-        const baseUrl = requireStartupValue(ctx.baseUrl, "base URL");
         diagnostics.log(`stack ready at ${baseUrl}`);
 
         return {
@@ -147,7 +140,7 @@ export async function startLocalStack(
             // to the app, so no cookie needs to be injected into the browser.
             cookieUrl: `${baseUrl}/cookie`,
             panDomainPrivateKey: panDomainKeys.privateKeyPem,
-            mockApiUrl: requireStartupValue(ctx.mockApiUrl, "mock API URL"),
+            mockApiUrl,
             stop,
         };
     } catch (error) {
