@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { Given, When, Then, expect } from "./fixtures";
-import { createPanDomainCookie } from "../setup/pan-domain-cookie";
+import { signIn } from "./support/sign-in";
 import { checkControl } from "./support/react-aria";
 
 /**
@@ -257,16 +257,7 @@ Given("the user permissions are loaded", async () => {
 
 When("the user has restore_content permission", async ( {page , localStack}) => {
     // Sign in with the default test role for this scenario.
-    const { baseUrl, panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(panDomainPrivateKey);
-    
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            url: baseUrl,
-        },
-    ]); 
+    await signIn(page, localStack.baseUrl);
 });
 
 Then(
@@ -283,18 +274,7 @@ Then(
 );
 
 When("the user does not have restore_content permission", async ( {page, localStack}) => {
-    const { baseUrl, panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(panDomainPrivateKey, "NoRestoreAccess");
-    
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            url: baseUrl,
-        },
-    ]); 
-
-    await page.reload({ waitUntil: "domcontentloaded" });
+    await signIn(page, localStack.baseUrl, "NoRestoreAccess");
 });
 
 Then(
@@ -400,21 +380,10 @@ Given(
     async ({ page, localStack }) => {
         // The default test user has `restore_content_to_any_stack`, which makes
         // the UI offer every stack as a destination. Re-sign-in as a user that
-        // can restore but only to the snapshot's own system, then reload so the
-        // freshly fetched permissions drive the destination filtering.
-        const { baseUrl, panDomainPrivateKey } = localStack;
-        const cookieData = createPanDomainCookie(
-            panDomainPrivateKey,
-            "RestoreSingleStack",
-        );
-        await page.context().addCookies([
-            {
-                name: "gutoolsAuth-assym",
-                value: cookieData,
-                url: baseUrl,
-            },
-        ]);
-        await page.reload({ waitUntil: "domcontentloaded" });
+        // can restore but only to the snapshot's own system; signing in returns
+        // to the current page so the freshly fetched permissions drive the
+        // destination filtering.
+        await signIn(page, localStack.baseUrl, "RestoreSingleStack");
     },
 );
 
@@ -538,10 +507,18 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
     await checkControl(page.getByLabel("You are not in content"));
     await checkControl(page.getByLabel("No one else is in the content"));
 
-    // Clear the mock's captured request log so the assertion below only sees the
-    // restore request produced by this submission (the modal's earlier
-    // changeDetails calls are discarded).
-    await page.request.delete(localStack.mockApiUrl + "/__admin/requests");
+    type ServeEvent = {
+        id: string;
+        request: { method: string; url: string; headers: Record<string, string>; body: string };
+        response?: { status: number };
+    };
+    const fetchServeEvents = async () => {
+        const res = await page.request.get(localStack.mockApiUrl + "/__admin/requests");
+        return ((await res.json()) as { requests: ServeEvent[] }).requests;
+    };
+
+    // Skip earlier requests by id: the journal is shared between workers, so it must not be cleared.
+    const earlierEventIds = new Set((await fetchServeEvents()).map(({ id }) => id));
 
     // On success useRestoreForm opens the destination Composer content URL in a
     // new tab. That host redirects to Google auth, so intercept the navigation
@@ -567,29 +544,19 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
     // The restorer first attempts to restore into existing content
     // (PUT /restorer/content/:id, see app/logic/FlexibleApi.scala#restore). The
     // mock returns 204, so this first attempt succeeds and the /restorer/contentRaw
-    // fallback is never made. Poll the mock's captured request log until that
+    // fallback is never made. Poll WireMock's request journal until that
     // restore PUT for this content has been recorded.
-    type MockExchange = {
-        method: string;
-        path: string;
-        responseStatus: number;
-        requestHeaders: Record<string, string | string[] | undefined>;
-        requestBody: string;
-    };
-    let restoreExchange: MockExchange | undefined;
+    let restoreEvent: ServeEvent | undefined;
     await expect
         .poll(
             async () => {
-                const res = await page.request.get(
-                    localStack.mockApiUrl + "/__admin/requests",
+                restoreEvent = (await fetchServeEvents()).find(
+                    ({ id, request }) =>
+                        !earlierEventIds.has(id) &&
+                        request.method === "PUT" &&
+                        request.url === `/restorer/content/${contentId}`,
                 );
-                const exchanges = (await res.json()) as MockExchange[];
-                restoreExchange = exchanges.find(
-                    (exchange) =>
-                        exchange.method === "PUT" &&
-                        exchange.path === `/restorer/content/${contentId}`,
-                );
-                return restoreExchange?.responseStatus;
+                return restoreEvent?.response?.status;
             },
             { timeout: timeout },
         )
@@ -597,8 +564,9 @@ When("I submit Restore Version successfully", async ({ page, localStack }) => {
 
     // The restore PUT must carry the correct information: the signed-in user as a
     // base64 header (see FlexibleApi.scala) and the snapshot body being restored.
-    expect(restoreExchange?.requestHeaders).toHaveProperty("x-gu-user-base64");
-    expect((restoreExchange?.requestBody ?? "").length).toBeGreaterThan(0);
+    const headerNames = Object.keys(restoreEvent?.request.headers ?? {}).map((name) => name.toLowerCase());
+    expect(headerNames).toContain("x-gu-user-base64");
+    expect((restoreEvent?.request.body ?? "").length).toBeGreaterThan(0);
 });
 
 Then(

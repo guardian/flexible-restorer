@@ -1,10 +1,9 @@
 import { Given, When, Then, After, expect } from "./fixtures";
-import { createPanDomainCookie } from "../setup/pan-domain-cookie";
+import { signIn } from "./support/sign-in";
 import { setLastApiResponse } from "./support/last-api-response";
-import { resetMockState } from "./support/mock-state";
+import { resetMockState, SCENARIO_STUB_METADATA } from "./support/mock-state";
 import { checkControl } from "./support/react-aria";
 import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
-import type { SharedStackInfo } from "../setup/shared-stack";
 
 /**
  * Steps for e2e-tests/features/content-restore.feature.
@@ -37,7 +36,7 @@ let loadedDestinations: Array<{ systemId: string; available: boolean }> = [];
 // Three fixtures (each has snapshots in the LocalStack S3 buckets so the version history
 // page renders and the restore modal can open) used to exercise the three
 // destination-row states. The mock flexible-content API is configured per
-// content id (via `changeDetailsByContentId`) so each id's destinations report a
+// content id (via WireMock stubs) so each id's destinations report a
 // different state:
 //   - already has content  -> changeDetails returns a revision + last-modified
 //   - has no content        -> changeDetails returns 200 with empty data
@@ -72,16 +71,46 @@ const DESTINATIONS_LOAD_TIMEOUT = 25 * 1000;
 const BACKGROUND_CONTENT_ID = "568c4110e4b0c73bdb0e52df";
 const CURRENT_SYSTEM_ID = "CODE:flexible-secondary";
 
-/** Point the mock flexible-content API at a per-content changeDetails response. */
+type ChangeDetails = {
+    status?: number;
+    revision?: number | null;
+    lastModified?: number | null;
+    /** Reset the connection so the restorer marks the destination unavailable. */
+    unreachable?: boolean;
+    /** Only reset connections whose Host header contains one of these. */
+    unreachableHosts?: string[];
+};
+
+/** Register WireMock stubs that override changeDetails for one piece of content. */
 async function setDestinationChangeDetails(
     request: APIRequestContext,
     mockApiUrl: string,
     contentId: string,
-    changeDetails: Record<string, unknown>,
+    { status = 200, revision = null, lastModified = null, unreachable, unreachableHosts = [] }: ChangeDetails,
 ): Promise<void> {
-    await request.post(`${mockApiUrl}/__admin/state`, {
-        data: { changeDetailsByContentId: { [contentId]: changeDetails } },
-    });
+    const url = `/content/${contentId}/changeDetails`;
+    const fault = { fault: "CONNECTION_RESET_BY_PEER" };
+    const data = revision !== null && lastModified !== null
+        ? { revision, lastModified: { date: lastModified } }
+        : {};
+    const stubs = [
+        {
+            priority: 5,
+            request: { method: "GET", url },
+            response: unreachable ? fault : status === 200 ? { status, jsonBody: { data } } : { status },
+        },
+        ...unreachableHosts.map((host) => ({
+            priority: 1,
+            request: { method: "GET", url, headers: { Host: { contains: host } } },
+            response: fault,
+        })),
+    ];
+    for (const stub of stubs) {
+        const response = await request.post(`${mockApiUrl}/__admin/mappings`, {
+            data: { ...stub, metadata: SCENARIO_STUB_METADATA },
+        });
+        expect(response.ok()).toBe(true);
+    }
 }
 
 /** Regex matching the restore destinations request the modal issues on open. */
@@ -140,7 +169,7 @@ function destinationRadioByName(page: Page, name: RegExp) {
 /** Open the version history page for a piece of content and launch the modal. */
 async function openRestoreModalFor(
     page: Page,
-    localStack: SharedStackInfo,
+    localStack: { baseUrl: string },
     contentId: string,
 ): Promise<void> {
     await page.goto(`${localStack.baseUrl}/content/${contentId}/versions`, {
@@ -223,24 +252,10 @@ Given(
     async ({ page, localStack }) => {
         // Reuse the existing `RestoreSingleStack` role
         // (restore.single.stack@guardian.co.uk), which the permissions fixture
-        // grants `restore_content` but NOT `restore_content_to_any_stack`. Swap
-        // the pan-domain cookie to that user and reload so the frontend picks up
-        // the single-stack permission.
-        const { baseUrl, panDomainPrivateKey } = localStack;
-        const cookieData = createPanDomainCookie(
-            panDomainPrivateKey,
-            "RestoreSingleStack",
-        );
-
-        await page.context().addCookies([
-            {
-                name: "gutoolsAuth-assym",
-                value: cookieData,
-                url: baseUrl,
-            },
-        ]);
-
-        await page.reload({ waitUntil: "domcontentloaded" });
+        // grants `restore_content` but NOT `restore_content_to_any_stack`. Sign
+        // in again as that user; it returns to the current page so the frontend
+        // picks up the single-stack permission.
+        await signIn(page, localStack.baseUrl, "RestoreSingleStack");
     },
 );
 
@@ -293,20 +308,9 @@ Given(
     async ({ page, localStack }) => {
         // The default user (composer.application@guardian.co.uk) is granted
         // `restore_content_to_any_stack` by the permissions fixture. Signing in
-        // as that default role and reloading ensures the frontend has the
-        // cross-stack permission for this scenario.
-        const { baseUrl, panDomainPrivateKey } = localStack;
-        const cookieData = createPanDomainCookie(panDomainPrivateKey);
-
-        await page.context().addCookies([
-            {
-                name: "gutoolsAuth-assym",
-                value: cookieData,
-                url: baseUrl,
-            },
-        ]);
-
-        await page.reload({ waitUntil: "domcontentloaded" });
+        // as that default role returns to the current page, so the frontend has
+        // the cross-stack permission for this scenario.
+        await signIn(page, localStack.baseUrl);
     },
 );
 
@@ -656,19 +660,7 @@ Given("I do not have restore_content permission", async ({ page, localStack }) =
     // (restorer.access.only@guardian.co.uk). The permissions fixture grants that
     // user `restorer_access` (so it passes auth and reaches the controller) but
     // not `restore_content`.
-    const { baseUrl, panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(
-        panDomainPrivateKey,
-        "RestorerAccessOnly",
-    );
-
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            url: baseUrl,
-        },
-    ]);
+    await signIn(page, localStack.baseUrl, "RestorerAccessOnly");
 });
 
 When("I submit a restore request to the restore API", async ({ page, localStack }) => {
@@ -712,22 +704,10 @@ Then(
 Given("I have restore_content permission", async ({ page, localStack }) => {
     // Reuse the existing `RestoreSingleStack` role
     // (restore.single.stack@guardian.co.uk), which the permissions fixture
-    // grants `restore_content` (but NOT `restore_content_to_any_stack`). Swap
-    // the pan-domain cookie to that user so the restore API request is made as
+    // grants `restore_content` (but NOT `restore_content_to_any_stack`). Sign
+    // in as that user so the restore API request is made as
     // someone who may restore to their own stack only.
-    const { baseUrl, panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(
-        panDomainPrivateKey,
-        "RestoreSingleStack",
-    );
-
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            url: baseUrl,
-        },
-    ]);
+    await signIn(page, localStack.baseUrl, "RestoreSingleStack");
 });
 
 When(
@@ -769,16 +749,7 @@ Given("I have the required restore permissions", async ({ page, localStack }) =>
     // the permissions fixture grants both `restore_content` and
     // `restore_content_to_any_stack`, so the request reaches the snapshot lookup
     // rather than being rejected on permissions.
-    const { baseUrl, panDomainPrivateKey } = localStack;
-    const cookieData = createPanDomainCookie(panDomainPrivateKey);
-
-    await page.context().addCookies([
-        {
-            name: "gutoolsAuth-assym",
-            value: cookieData,
-            url: baseUrl,
-        },
-    ]);
+    await signIn(page, localStack.baseUrl);
 });
 
 When(

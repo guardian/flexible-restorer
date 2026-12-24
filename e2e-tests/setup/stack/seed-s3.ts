@@ -19,6 +19,10 @@ const PAN_DOMAIN_SETTINGS_FIXTURE =
     "pan-domain-settings/local.dev-gutools.co.uk.settings";
 const PAN_DOMAIN_SETTINGS_PUBLIC_FIXTURE =
     "pan-domain-settings/local.dev-gutools.co.uk.settings.public";
+// Panda signs its 2FA group check with this throwaway key; the mock directory API ignores the signature.
+const MOCK_DIRECTORY_API_SERVICE_ACCOUNT_OBJECT_KEY = "mock-directory-api-service-account.p12";
+const MOCK_DIRECTORY_API_SERVICE_ACCOUNT_FIXTURE =
+    "pan-domain-settings/mock-directory-api-service-account.p12";
 
 const SNAPSHOT_BUCKET = "flexible-snapshotter-code";
 const SECONDARY_SNAPSHOT_BUCKET = "flexible-secondary-snapshotter-code";
@@ -34,7 +38,7 @@ const SNAPSHOTS_FIXTURE_DIR = "snapshots";
  *
  * Must run after the LocalStack container is ready and before the restorer starts,
  * since the app loads pan-domain settings and the permissions cache from S3 on
- * startup. The per-run pan-domain signing keys are appended to the settings
+ * startup. The static test pan-domain signing keys are appended to the settings
  * fixtures before upload. awslocal inherits the container's eu-west-1 region.
  */
 export async function seedS3(
@@ -67,6 +71,7 @@ export async function seedS3(
         `awslocal s3 cp ${FIXTURES_MOUNT}/${PERMISSIONS_FIXTURE} s3://${PERMISSIONS_BUCKET}/${PERMISSIONS_OBJECT_KEY}`,
         `awslocal s3 cp /tmp/pan-domain.settings s3://${PAN_DOMAIN_BUCKET}/${PAN_DOMAIN_SETTINGS_OBJECT_KEY}`,
         `awslocal s3 cp /tmp/pan-domain.settings.public s3://${PAN_DOMAIN_BUCKET}/${PAN_DOMAIN_SETTINGS_PUBLIC_OBJECT_KEY}`,
+        `awslocal s3 cp ${FIXTURES_MOUNT}/${MOCK_DIRECTORY_API_SERVICE_ACCOUNT_FIXTURE} s3://${PAN_DOMAIN_BUCKET}/${MOCK_DIRECTORY_API_SERVICE_ACCOUNT_OBJECT_KEY}`,
         `awslocal s3 cp ${FIXTURES_MOUNT}/${SNAPSHOTS_FIXTURE_DIR} s3://${SNAPSHOT_BUCKET} --recursive --exclude ".DS_Store" --exclude "STATE_FIXTURES.md"`,
         `awslocal s3 cp ${FIXTURES_MOUNT}/${SNAPSHOTS_FIXTURE_DIR} s3://${SECONDARY_SNAPSHOT_BUCKET} --recursive --exclude ".DS_Store" --exclude "STATE_FIXTURES.md"`,
     ].join(" && ");

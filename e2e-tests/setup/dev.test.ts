@@ -13,8 +13,7 @@ it("keeps handling SIGINT until dev stack cleanup finishes", async () => {
     vi.spyOn(process.stdin, "resume").mockReturnThis();
     vi.spyOn(process.stdin, "pause").mockReturnThis();
     vi.mocked(startLocalStack, { partial: true }).mockResolvedValue({
-        baseUrl: "http://localhost:9000",
-        cookieUrl: "http://localhost:9000/cookie",
+        baseUrl: "https://restorer.local.dev-gutools.co.uk",
     });
 
     let finishCleanup!: () => void;

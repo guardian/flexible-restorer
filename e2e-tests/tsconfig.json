@@ -9,8 +9,6 @@
     },
     "include": [
         "playwright.config.ts",
-        "setup/**/*.ts",
-        "container-images/*.ts",
-        "scripts/prebuild.ts"
+        "setup/**/*.ts"
     ]
 }

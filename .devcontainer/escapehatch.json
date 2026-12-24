@@ -1,0 +1,7 @@
+{
+  "portsAttributes": {
+    "80": { "label": "restorer" },
+    "9324": { "label": "playwright-report.restorer" },
+    "9323": { "label": "playwright-ui.restorer" }
+  }
+}

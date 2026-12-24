@@ -11,6 +11,8 @@ object Dependencies {
 
   val guardianDependencies = Seq(
     "com.gu" %% "pan-domain-auth-play_3-0" % "22.2.0",
+    // 2.7+ trusts the JDK trust store, so panda's 2FA check can reach the e2e mock directory API.
+    "com.google.api-client" % "google-api-client" % "2.9.3",
     "com.gu" %% "editorial-permissions-client" % "6.0.1",
     "com.gu" %% "simple-configuration-ssm" % "15.0.0"
   )

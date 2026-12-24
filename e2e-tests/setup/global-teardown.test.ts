@@ -2,24 +2,27 @@ import { setImmediate } from "node:timers/promises";
 import { afterEach, expect, it, vi } from "vitest";
 import globalSetup from "./global-setup";
 import globalTeardown from "./global-teardown";
-import { checkSharedStack, readSharedStackInfo } from "./shared-stack";
+import { checkSharedStack } from "./shared-stack";
 import { startLocalStack, stopLocalStack } from "./stack";
 
 const logError = vi.hoisted(() => vi.fn());
 
 vi.mock("@guardian/end-to-end-testing", () => ({ createStackDiagnostics: () => ({ error: logError, log: vi.fn() }) }));
-vi.mock("./shared-stack", () => ({ checkSharedStack: vi.fn(), readSharedStackInfo: vi.fn() }));
+vi.mock("./shared-stack", () => ({ checkSharedStack: vi.fn() }));
 vi.mock("./stack", () => ({ startLocalStack: vi.fn(), stopLocalStack: vi.fn() }));
 
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
-it("refuses to replace a healthy stack whose signing key is missing", async () => {
+it("reuses a healthy stack outside CI and leaves it running", async () => {
     vi.stubEnv("CI", "");
     vi.stubEnv("START_LOCAL_INFRA", "true");
     vi.mocked(checkSharedStack).mockResolvedValueOnce("healthy");
 
-    await expect(globalSetup()).rejects.toThrow("signing key is missing");
+    await globalSetup();
+    await globalTeardown();
+
     expect(startLocalStack).not.toHaveBeenCalled();
+    expect(stopLocalStack).not.toHaveBeenCalled();
 });
 
 it("requires a fresh stack in CI even if all endpoints are healthy", async () => {
@@ -27,7 +30,6 @@ it("requires a fresh stack in CI even if all endpoints are healthy", async () =>
     vi.mocked(checkSharedStack).mockResolvedValueOnce("healthy");
 
     await expect(globalSetup()).rejects.toThrow("CI requires a fresh stack");
-    expect(readSharedStackInfo).not.toHaveBeenCalled();
     expect(startLocalStack).not.toHaveBeenCalled();
 });
 

@@ -69,10 +69,9 @@ flowchart LR
 ```
 
 - Host port 9000 is Play itself.
-- `VITE_DEV_SERVER=http://localhost:5173` with `VITE_PROXIED` unset, so the
+- `VITE_DEV_SERVER=http://localhost:5173` with `VITE_PUBLIC_HOST` unset, so the
   browser loads modules and opens the HMR websocket directly against
-  `localhost:5173`. nginx is not involved, and the `websocket: /vite-dev/` entry
-  in `nginx/nginx-mapping.yml` is unused.
+  `localhost:5173`.
 - Port 5173 must be reachable from the host browser (forward it if running in
   the devcontainer).
 
@@ -93,26 +92,88 @@ To run the stack without tests, start Docker with BuildKit support and run:
 mise run dev:local
 ```
 
-This starts LocalStack and Restorer using the same bootstrap code as the e2e suite and
-keeps the stack running until you press Ctrl+C.
+This starts Chekov, LocalStack, a WireMock flexible-content API mock, an OIDC
+provider and Restorer using the same bootstrap code as the e2e suite, and keeps
+the stack running until you press Ctrl+C. It needs [mkcert](https://github.com/FiloSottile/mkcert)
+with its CA installed; the devcontainer sets this up. Sign in with any email in
+[users.json](e2e-tests/fixtures/oidc-provider/users.json) and any password.
 
-HMR works through the same origin, routed via nginx:
+Every hostname is routed by [Chekov](https://github.com/guardian/chekov). Play and
+Vite get their own hostnames, so HMR needs no path routing:
 
 ```mermaid
 flowchart LR
-    B[Browser] -->|"https://restorer.local.dev-gutools.co.uk"| DN["host dev-nginx<br/>(nginx-mapping.yml → :9000)"]
-    DN -->|"localhost:9000"| CN["nginx container :80"]
-    CN -->|"/"| P["restorer:9000 (Play)"]
-    CN -->|"/vite-dev/ (HTTP + WS)"| V["restorer:5173 (Vite)"]
+    B["Host browser"] -->|"https://*.local.dev-gutools.co.uk"| HC["host Chekov :443"]
+    subgraph DC["Devcontainer"]
+        T["Playwright tests"]
+        UI["Playwright UI :9323"]
+        R["Playwright report :9324"]
+        C["e2e stack Chekov :80 / :443"]
+        subgraph S["e2e stack"]
+            P["restorer:9000 (Play)"]
+            V["restorer:5173 (Vite)"]
+            O["OIDC provider"]
+        end
+    end
+    HC -->|"restorer, restorer-vite,<br/>chekov.restorer, oidc.restorer → :80"| C
+    HC -->|"playwright-ui.restorer → :9323"| UI
+    HC -->|"playwright-report.restorer → :9324"| R
+    T -->|"https://*.local.dev-gutools.co.uk"| C
+    C -->|"restorer"| P
+    C -->|"restorer-vite (HTTP + WS)"| V
+    C -->|"oidc.restorer"| O
 ```
 
-- Host port 9000 is the nginx container's port 80, not Play.
-- The [dev entrypoint](e2e-tests/container-images/entrypoint-dev.sh) sets `VITE_DEV_SERVER=/vite-dev` (same-origin module path)
-  and `VITE_PROXIED=true` (HMR connects over `wss://…:443/vite-dev/`).
-- The nginx container routes `/vite-dev/` to `restorer:5173` with websocket
-  upgrade headers ([nginx config](e2e-tests/container-images/nginx-dev.conf.template)).
-- The `websocket: /vite-dev/` entry in `nginx/nginx-mapping.yml` makes the host
-  dev-nginx pass the websocket upgrade through to :9000; without it HMR fails
-  before reaching the container.
+- The devcontainer publishes ports 80, 9323 and 9324
+  ([devenv config](.devcontainer/devenv.yaml)). Port 80 carries the
+  `restorer`, `restorer-vite`, `chekov.restorer` and `oidc.restorer` aliases,
+  and ports 9323/9324 are labelled `playwright-ui.restorer` and
+  `playwright-report.restorer`. Chekov on the host uses these to route the
+  hostnames into the devcontainer.
+- Inside the devcontainer, the e2e stack's Chekov serves the same hostnames on
+  ports 80/443; see the [container README](e2e-tests/container-images/README.md).
+- The stack starts the [dev entrypoint](e2e-tests/container-images/entrypoint-dev.sh)
+  with `VITE_DEV_SERVER=https://restorer-vite.local.dev-gutools.co.uk` and
+  `VITE_PUBLIC_HOST`, so HMR connects over `wss://restorer-vite…:443`.
+
+### Access the e2e stack from the host
+
+The devcontainer exposes the e2e stack's inner Chekov to the host. Rebuild the
+devcontainer after pulling these changes so the configuration takes effect.
+
+#### Set up Chekov on the host
+
+1. Stop dev-nginx on the **host** if it is running:
+
+   ```
+   sudo nginx -s stop
+   ```
+
+2. Install and run [Chekov](https://github.com/guardian/chekov) on the **host**:
+
+   ```
+   docker pull ghcr.io/guardian/chekov/nginx:latest
+
+   docker run -d --name chekov --restart unless-stopped \
+     -p 80:80 -p 443:443 \
+     -v /var/run/docker.sock:/var/run/docker.sock:ro \
+     -v "$HOME/Library/Application Support/mkcert:/etc/nginx/mkcert:ro" \
+     'ghcr.io/guardian/chekov/nginx:latest'
+   ```
+
+3. Check it is running at <https://chekov.local.dev-gutools.co.uk>.
+
+#### Open Restorer, Playwright UI and Playwright report
+
+| What | Run in devcontainer | Open on host |
+| --- | --- | --- |
+| Restorer | `mise run dev:local` | <https://restorer.local.dev-gutools.co.uk> |
+| Chekov inside the e2e stack | `mise run dev:local` | <https://chekov.restorer.local.dev-gutools.co.uk> |
+| Playwright UI | `mise run test:ui` | <https://playwright-ui.restorer.local.dev-gutools.co.uk> |
+| Playwright report | `mise run test:report` | <https://playwright-report.restorer.local.dev-gutools.co.uk> |
+
+To sign in to Restorer, use `composer.application@guardian.co.uk` (or any email
+in [users.json](e2e-tests/fixtures/oidc-provider/users.json)) with any password.
+For example, search by composer ID `54931ae2e4b019234074e3c8`.
 
 

@@ -1,14 +1,20 @@
-import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { ApplicationContainer } from "@guardian/end-to-end-testing";
-import { HOST_PORTS } from "../constants";
-import { GenericContainer, Wait, type StartedNetwork } from "testcontainers";
-import { LOCALSTACK_IMAGE } from "./docker";
+import { ApplicationContainer, ChekovContainer, LocalAwsContainer, MockApiContainer, OidcProviderContainer } from "@guardian/end-to-end-testing";
+import { BASE_DOMAIN, HOST_PORTS, RESTORER_HOSTNAME, RESTORER_URL, OIDC_HOSTNAME } from "../constants";
+import { Wait, type StartedNetwork } from "testcontainers";
 
 const LOCALSTACK_PORT = 4566;
-const S3_ENDPOINT_HOST = "s3.localstack";
+const LOCALSTACK_HOSTNAME = "localstack.restorer";
 export const MOCK_API_PORT = 8080;
+const MOCK_API_HOSTNAME = "mock-flexible-api";
 export const RESTORER_PORT = 9000;
+const VITE_PORT = 5173;
+const VITE_HOSTNAME = "restorer-vite";
+const OIDC_PORT = 8080;
+// Must match clientId, clientSecret and multifactorGroupId in fixtures/pan-domain-settings.
+const OIDC_CLIENT_ID = "test-clientId";
+const OIDC_CLIENT_SECRET = "test-clientSecret";
+const TWO_FACTOR_AUTH_GROUP_ID = "2fa_enforce@guardian.co.uk";
 export const RESTORER_HEALTH_PATH = "/management/healthcheck";
 const MOCK_API_HOSTNAMES = [
     "flexible-api.CODE.flexible.gudiscovery",
@@ -16,49 +22,86 @@ const MOCK_API_HOSTNAMES = [
     "flexible-api.DEV.flexible.gudiscovery",
 ];
 
+const routeUrl = (hostname: string) => `https://${hostname}.${BASE_DOMAIN}`;
+
+const caRootCertFile = (mkcertRootDir: string) => path.join(mkcertRootDir, "rootCA.pem");
+
 type ContainerContext = {
     network: StartedNetwork;
+    mkcertRootDir: string;
 };
 
+export function chekovContainer({ network, mkcertRootDir, logsDir }: ContainerContext & { logsDir: string }) {
+    return new ChekovContainer({
+        name: "chekov",
+        network,
+        hostnames: ["chekov.restorer"],
+        baseDomain: BASE_DOMAIN,
+        mkcertRootCertDir: mkcertRootDir,
+        logsDir,
+    });
+}
+
 export function localStackContainer(projectRoot: string, { network }: ContainerContext) {
-    return new GenericContainer(LOCALSTACK_IMAGE)
-        .withNetwork(network)
-        // LocalStack extracts the bucket from virtual-hosted requests containing `.s3.`.
-        .withNetworkAliases(
-            S3_ENDPOINT_HOST,
-            `permissions-cache.${S3_ENDPOINT_HOST}`,
-            `pan-domain-auth-settings.${S3_ENDPOINT_HOST}`,
-            `flexible-snapshotter-code.${S3_ENDPOINT_HOST}`,
-            `flexible-secondary-snapshotter-code.${S3_ENDPOINT_HOST}`,
-        )
-        .withEnvironment({ SERVICES: "s3", AWS_DEFAULT_REGION: "eu-west-1" })
+    return new LocalAwsContainer({
+        name: "localstack",
+        network,
+        hostname: LOCALSTACK_HOSTNAME,
+        containerPort: LOCALSTACK_PORT,
+    })
+        .withEnvironment({ SERVICES: "s3" })
         .withBindMounts([
             { source: path.join(projectRoot, "e2e-tests/fixtures"), target: "/fixtures", mode: "ro" },
         ])
         .withExposedPorts({ container: LOCALSTACK_PORT, host: HOST_PORTS.localStack })
-        .withWaitStrategy(Wait.forSuccessfulCommand("awslocal s3api list-buckets"))
-        .withStartupTimeout(5 * 60 * 1000);
 }
 
-export function mockApiContainer(image: GenericContainer, { network }: ContainerContext) {
-    return image
-        .withNetwork(network)
-        // Match the app's CODE/DEV hostnames so it reaches the mock without URL overrides.
+export function mockApiContainer(projectRoot: string, { network }: ContainerContext) {
+    return new MockApiContainer({
+        name: "mock-flexible-api",
+        network,
+        fixtureDir: path.join(projectRoot, "e2e-tests/fixtures/mock-flexible-api"),
+        hostnames: [MOCK_API_HOSTNAME],
+        // The app hard-codes 8080 for the CODE stacks.
+        port: MOCK_API_PORT,
+    })
+        // The restorer calls the mock directly under its CODE/DEV hostnames.
         .withNetworkAliases(...MOCK_API_HOSTNAMES)
-        .withExposedPorts({ container: MOCK_API_PORT, host: HOST_PORTS.mockApi })
-        .withWaitStrategy(Wait.forHttp("/__admin/health", MOCK_API_PORT).forStatusCode(200))
-        .withStartupTimeout(2 * 60 * 1000);
+        .withExposedPorts({ container: MOCK_API_PORT, host: HOST_PORTS.mockApi });
+}
+
+export function oidcProviderContainer(
+    projectRoot: string,
+    { network, mkcertRootDir }: ContainerContext,
+) {
+    return new OidcProviderContainer({
+        name: "oidc-provider",
+        network,
+        hostname: OIDC_HOSTNAME,
+        domain: BASE_DOMAIN,
+        userListPath: path.join(projectRoot, "e2e-tests/fixtures/oidc-provider/users.json"),
+        allowedRedirectUris: [`${RESTORER_URL}/oauthCallback`],
+        clientId: OIDC_CLIENT_ID,
+        clientSecret: OIDC_CLIENT_SECRET,
+        twoFactorAuthGroupId: TWO_FACTOR_AUTH_GROUP_ID,
+        caRootCertFile: caRootCertFile(mkcertRootDir),
+        caRootKeyFile: path.join(mkcertRootDir, "rootCA-key.pem"),
+    }).withExposedPorts({ container: OIDC_PORT, host: HOST_PORTS.oidc });
 }
 
 export function restorerContainer(
     projectRoot: string,
-    { network, mountLogs, mode }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod" },
+    { network, mkcertRootDir, mountLogs, mode }: ContainerContext & { mountLogs: boolean; mode: "dev" | "prod" },
 ) {
+    // Published for the host's dev-nginx, which proxies the same hostnames in dev:local.
+    const port = (container: number) => ({ container, host: container });
     return new ApplicationContainer({
-        image: "ghcr.io/guardian/end-to-end-testing/application:sha-69217896554ab5dfef37c78f4a52128d72197777",
-        name: `restorer-${randomUUID()}`,
+        name: "restorer",
         network,
-        exposedPorts: [{ port: RESTORER_PORT }, { port: 5173 }],
+        exposedPorts: [
+            { port: port(RESTORER_PORT), hostNames: [RESTORER_HOSTNAME] },
+            { port: port(VITE_PORT), hostNames: [VITE_HOSTNAME] },
+        ],
         healthCheckPort: RESTORER_PORT,
         healthCheckPath: RESTORER_HEALTH_PATH,
         projectHostPath: projectRoot,
@@ -71,12 +114,11 @@ export function restorerContainer(
             "public/dist",
             ...(!mountLogs ? ["logs"] : []),
         ],
-        coursierCacheDir: process.env.DEVENV_COURSIER_CACHE_MOUNT_DIR,
-        ivyCacheDir: process.env.DEVENV_IVY_CACHE_MOUNT_DIR,
+        caRootCertFile: caRootCertFile(mkcertRootDir),
+        baseDomain: BASE_DOMAIN,
         npmCacheDir: process.env.E2E_NPM_CACACHE_DIR,
     })
         .withWaitStrategy(Wait.forAll([]))
-        .withNetworkAliases("restorer")
         .withCommand([
             "bash",
             mode === "prod"
@@ -84,21 +126,14 @@ export function restorerContainer(
                 : "/app/e2e-tests/container-images/entrypoint-dev.sh",
         ])
         .withEnvironment({
-            AWS_ENDPOINT_URL_S3: `http://${S3_ENDPOINT_HOST}:${LOCALSTACK_PORT}`,
+            AWS_ENDPOINT_URL_S3: routeUrl(`s3.${LOCALSTACK_HOSTNAME}`),
             AWS_ACCESS_KEY_ID: "test",
             AWS_SECRET_ACCESS_KEY: "test",
             LOCAL: "true",
             LOCAL_FLEXIBLE_API_PREFIX: `http://flexible-api.DEV.flexible.gudiscovery:${MOCK_API_PORT}`,
+            ...(mode === "dev" ? {
+                VITE_DEV_SERVER: routeUrl(VITE_HOSTNAME),
+                VITE_PUBLIC_HOST: `${VITE_HOSTNAME}.${BASE_DOMAIN}`,
+            } : {}),
         });
-}
-
-export function nginxContainer(
-    image: GenericContainer,
-    { network }: ContainerContext,
-) {
-    return image
-        .withNetwork(network)
-        .withExposedPorts({ container: 80, host: HOST_PORTS.nginx })
-        .withStartupTimeout(2 * 60 * 1000)
-        .withWaitStrategy(Wait.forHttp("/management/healthcheck", 80).forStatusCode(200));
 }

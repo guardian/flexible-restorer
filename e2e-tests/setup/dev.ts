@@ -27,9 +27,7 @@ async function main() {
         });
 
         console.log(`\nLocal stack (${mode} mode) started at ${stack.baseUrl}`);
-        console.log(
-            `Open ${stack.cookieUrl} in your host browser to set the auth cookie and load the app.`,
-        );
+        console.log("Sign in with any email in e2e-tests/fixtures/oidc-provider/users.json and any password.");
         console.log("Press Ctrl+C to stop.");
         process.stdin.resume();
         await termination;
