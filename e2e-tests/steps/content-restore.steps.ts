@@ -4,7 +4,6 @@ import { setLastApiResponse } from "./support/last-api-response";
 import { resetMockState, SCENARIO_STUB_METADATA } from "./support/mock-state";
 import { checkControl } from "./support/react-aria";
 import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
-import type { SharedStackInfo } from "../setup/shared-stack";
 
 /**
  * Steps for e2e-tests/features/content-restore.feature.
@@ -170,7 +169,7 @@ function destinationRadioByName(page: Page, name: RegExp) {
 /** Open the version history page for a piece of content and launch the modal. */
 async function openRestoreModalFor(
     page: Page,
-    localStack: SharedStackInfo,
+    localStack: { baseUrl: string },
     contentId: string,
 ): Promise<void> {
     await page.goto(`${localStack.baseUrl}/content/${contentId}/versions`, {

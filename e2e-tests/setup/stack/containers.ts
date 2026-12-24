@@ -1,6 +1,6 @@
 import path from "node:path";
 import { ApplicationContainer, ChekovContainer, LocalAwsContainer, MockApiContainer, OidcProviderContainer } from "@guardian/end-to-end-testing";
-import { BASE_DOMAIN, HOST_PORTS } from "../constants";
+import { BASE_DOMAIN, HOST_PORTS, RESTORER_HOSTNAME, RESTORER_URL, OIDC_HOSTNAME } from "../constants";
 import { Wait, type StartedNetwork } from "testcontainers";
 
 const LOCALSTACK_PORT = 4566;
@@ -9,12 +9,8 @@ export const MOCK_API_PORT = 8080;
 const MOCK_API_HOSTNAME = "mock-flexible-api";
 export const RESTORER_PORT = 9000;
 const VITE_PORT = 5173;
-const RESTORER_HOSTNAME = "restorer";
 const VITE_HOSTNAME = "restorer-vite";
-const OIDC_HOSTNAME = "oidc.restorer";
 const OIDC_PORT = 8080;
-// Published for the host's dev-nginx in dev:local; see nginx/nginx-mapping.yml.
-const OIDC_HOST_PORT = 9015;
 // Must match clientId, clientSecret and multifactorGroupId in fixtures/pan-domain-settings.
 const OIDC_CLIENT_ID = "test-clientId";
 const OIDC_CLIENT_SECRET = "test-clientSecret";
@@ -27,8 +23,6 @@ const MOCK_API_HOSTNAMES = [
 ];
 
 const routeUrl = (hostname: string) => `https://${hostname}.${BASE_DOMAIN}`;
-export const RESTORER_URL = routeUrl(RESTORER_HOSTNAME);
-export const MOCK_API_URL = routeUrl(MOCK_API_HOSTNAME);
 
 const caRootCertFile = (mkcertRootDir: string) => path.join(mkcertRootDir, "rootCA.pem");
 
@@ -92,7 +86,7 @@ export function oidcProviderContainer(
         twoFactorAuthGroupId: TWO_FACTOR_AUTH_GROUP_ID,
         caRootCertFile: caRootCertFile(mkcertRootDir),
         caRootKeyFile: path.join(mkcertRootDir, "rootCA-key.pem"),
-    }).withExposedPorts({ container: OIDC_PORT, host: OIDC_HOST_PORT });
+    }).withExposedPorts({ container: OIDC_PORT, host: HOST_PORTS.oidc });
 }
 
 export function restorerContainer(

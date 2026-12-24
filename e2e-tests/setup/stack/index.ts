@@ -7,7 +7,6 @@ import {
 import { Network, type StartedNetwork, type StartedTestContainer } from "testcontainers";
 import { E2E_LOG_ROOT, stackUrls } from "../constants";
 import { generatePanDomainKeys } from "../pan-domain-keys";
-import { clearSharedStackInfo, writeSharedStackInfo } from "../shared-stack";
 import {
     chekovContainer,localStackContainer, mockApiContainer, oidcProviderContainer, restorerContainer,
     RESTORER_HEALTH_PATH, RESTORER_PORT,
@@ -17,7 +16,7 @@ import { seedS3 } from "./seed-s3";
 export type LocalStack = {
     baseUrl: string;
     /**
-     * Base URL of the WireMock flexible-content API mock, routed by Chekov.
+     * Base URL of the WireMock flexible-content API mock, on its published host port.
      * Use its `/__admin` API to change what restore destination/restore
      * calls return at runtime.
      */
@@ -77,7 +76,7 @@ export async function startLocalStack(
     });
 
     let cleanup: Promise<void> | undefined;
-    const stop = () => cleanup ??= cleanupLocalStack(projectRoot, resources, diagnostics);
+    const stop = () => cleanup ??= cleanupLocalStack(resources, diagnostics);
 
     if (shutdown?.aborted) onAbort();
     else shutdown?.addEventListener("abort", onAbort, { once: true });
@@ -118,14 +117,11 @@ export async function startLocalStack(
                         waitForRestorer(requireStartupValue(ctx.restorer, "Restorer container"), startup.signal)),
                 ]),
             ]),
-            step("publish:stack", async () => writeSharedStackInfo(projectRoot, {
-                runId: diagnostics.runId,
-            })),
         ])], {}, shutdown);
         diagnostics.log(`stack ready at ${baseUrl}`);
 
         return {
-            baseUrl: RESTORER_URL,
+            baseUrl,
             mockApiUrl,
             stop,
         };
@@ -138,17 +134,13 @@ export async function startLocalStack(
 }
 
 async function cleanupLocalStack(
-    projectRoot: string,
     resources: ReturnType<typeof createStackResourceTracker>,
     diagnostics: StackDiagnostics,
 ): Promise<void> {
-    const { step, run, ownedResourceSteps } = createCleanupTaskRunner(diagnostics);
+    const { run, ownedResourceSteps } = createCleanupTaskRunner(diagnostics);
     try {
         if (diagnostics.live) console.log();
-        const failures = await run([sequence("Cleanup", [
-            ...ownedResourceSteps(resources),
-            step("remove:metadata", async () => clearSharedStackInfo(projectRoot, diagnostics.runId)),
-        ])], {});
+        const failures = await run([sequence("Cleanup", ownedResourceSteps(resources))], {});
         if (failures > 0) throw new Error(`Stack cleanup failed. See ${diagnostics.directory}/stack.log`);
     } finally {
         diagnostics.flush();

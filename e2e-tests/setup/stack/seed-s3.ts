@@ -38,7 +38,7 @@ const SNAPSHOTS_FIXTURE_DIR = "snapshots";
  *
  * Must run after the LocalStack container is ready and before the restorer starts,
  * since the app loads pan-domain settings and the permissions cache from S3 on
- * startup. The per-run pan-domain signing keys are appended to the settings
+ * startup. The static test pan-domain signing keys are appended to the settings
  * fixtures before upload. awslocal inherits the container's eu-west-1 region.
  */
 export async function seedS3(

@@ -33,15 +33,15 @@ without a browser or Docker.
 
 For a faster local test loop, leave `mise run dev:local` running in one terminal
 and run `mise run test` or `mise run test:ui` in another. Dev and managed stacks
-use the same host ports: nginx/Restorer `9000`, LocalStack `10020`, and the mock
-API `10024`. Only one Restorer stack can run on those ports at a time.
+use the same host ports: Chekov `80` and `443`, Restorer `9000`, Vite `5173`, the
+OIDC provider `9015`, LocalStack `10020`, and the mock API `10024`. Only one
+Restorer stack can run on those ports at a time.
 
-Playwright probes all three endpoints before reading the shared metadata file.
+Playwright first probes Restorer and the OIDC provider (through Chekov), the mock
+API and LocalStack.
 A healthy stack is reused locally and left running; CI requires a fresh stack.
 If every connection is refused, `mise run test` starts a stack. For partial or
-unhealthy responses, wait for the stack or stop it before retrying. The file
-holds the PanDomain signing key and the run ID for cleanup, not the endpoints.
-If the stack is healthy but its key is missing, restart it with `mise run dev:local`.
+unhealthy responses, wait for the stack or stop it before retrying.
 
 | Environment variable | Effect |
 | --- | --- |

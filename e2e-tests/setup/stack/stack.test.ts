@@ -13,12 +13,9 @@ const mocks = vi.hoisted(() => ({
     startOidcProvider: vi.fn(),
     startLocalStack: vi.fn(),
     removeFailedContainer: vi.fn(),
-    writeMetadata: vi.fn(),
-    clearMetadata: vi.fn(),
 }));
 
 const healthPath = vi.hoisted(() => "/management/healthcheck");
-const restorerUrl = vi.hoisted(() => "https://restorer.local.dev-gutools.co.uk");
 
 vi.mock("node:child_process", async (importOriginal) => ({
     ...await importOriginal<typeof import("node:child_process")>(),
@@ -41,8 +38,6 @@ vi.mock("@guardian/end-to-end-testing", async (importOriginal) => ({
 vi.mock("./containers", () => {
     const container = (start: typeof mocks.startMock) => () => ({ start });
     return {
-        MOCK_API_URL: "https://mock-flexible-api.local.dev-gutools.co.uk",
-        RESTORER_URL: restorerUrl,
         RESTORER_HEALTH_PATH: healthPath,
         RESTORER_PORT: 9000,
         chekovContainer: container(mocks.startChekov),
@@ -53,10 +48,6 @@ vi.mock("./containers", () => {
     };
 });
 vi.mock("./seed-s3", () => ({ seedS3: async () => { } }));
-vi.mock("../shared-stack", () => ({
-    writeSharedStackInfo: mocks.writeMetadata,
-    clearSharedStackInfo: mocks.clearMetadata,
-}));
 
 function deferred<Result>() {
     let resolve!: (value: Result) => void;
@@ -98,14 +89,9 @@ beforeEach(() => {
     mocks.startChekov.mockResolvedValue({ stop: stopChekov });
     mocks.startOidcProvider.mockResolvedValue({ stop: stopOidcProvider });
     vi.stubEnv("TESTCONTAINERS_HOST_OVERRIDE", "localhost");
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, {
-        status: 302,
-        headers: { "set-cookie": "gutoolsAuth-assym=test" },
-    })));
 });
 
 afterEach(() => {
-    vi.unstubAllGlobals();
     vi.unstubAllEnvs();
 });
 
@@ -132,7 +118,6 @@ describe("Restorer stack", () => {
         expect(mocks.removeFailedContainer).toHaveBeenCalledOnce();
         expect(stopMock).toHaveBeenCalledOnce();
         expect(stopNetwork).toHaveBeenCalledOnce();
-        expect(mocks.writeMetadata).not.toHaveBeenCalled();
     });
 
     it("attempts all container stops in parallel and removes the network last, even if a stop fails", async () => {
@@ -146,7 +131,6 @@ describe("Restorer stack", () => {
         const containerStops = [stopChekov, stopOidcProvider, stopLocalStackContainer, stopMock, stopRestorer];
         for (const stop of containerStops) expect(stop).toHaveBeenCalledOnce();
         expect(stopNetwork).not.toHaveBeenCalled();
-        expect(mocks.clearMetadata).not.toHaveBeenCalled();
 
         pendingStop.resolve();
 
@@ -154,7 +138,6 @@ describe("Restorer stack", () => {
         await expect(stopLocalStack(stack)).rejects.toThrow("Stack cleanup failed");
         for (const stop of containerStops) expect(stop).toHaveBeenCalledOnce();
         expect(stopNetwork).toHaveBeenCalledOnce();
-        expect(mocks.clearMetadata).toHaveBeenCalledExactlyOnceWith("test-root", "test-run");
         expect(diagnostics.flush).toHaveBeenCalledOnce();
     });
 
@@ -182,10 +165,9 @@ describe("Restorer stack", () => {
         expect(options.acceptStatus?.(204)).toBe(false);
         expect(stopRestorer).toHaveBeenCalledOnce();
         expect(stopNetwork).toHaveBeenCalledOnce();
-        expect(mocks.writeMetadata).not.toHaveBeenCalled();
     });
 
-    it("cleans up on interruption without publishing metadata", async () => {
+    it("cleans up on interruption and does not start the Restorer", async () => {
         const controller = new AbortController();
         const earlyStart = deferred<void>();
         mocks.startLocalStack.mockImplementation(async () => {
@@ -204,6 +186,5 @@ describe("Restorer stack", () => {
         expect(stopMock).toHaveBeenCalledOnce();
         expect(stopNetwork).toHaveBeenCalledOnce();
         expect(mocks.startRestorer).not.toHaveBeenCalled();
-        expect(mocks.writeMetadata).not.toHaveBeenCalled();
     });
 });
